@@ -1,12 +1,16 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-theme="dark">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>عبدالملك — خدماتي وطرق التواصل</title>
-<meta name="description" content="خدمات احترافية يقدمها عبدالملك. تعرّف على ما أقدّمه وكيف نعمل معًا وأسهل طرق التواصل.">
-<meta property="og:title" content="عبدالملك — خدماتي وطرق التواصل">
-<meta property="og:description" content="تعرّف على ما أقدّمه وكيف نعمل معًا وكيف تتواصل معي.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>AG Studio — مواقع إلكترونية للمتاجر في ليبيا وخارجها</title>
+<meta name="description" content="AG Studio شركة متخصصة في بناء المواقع الإلكترونية للمتاجر في ليبيا وخارجها، ومشاريع التخرج، والهوية البصرية، وقوائم أسعار المطاعم والمقاهي. تصميم خاص حسب طلبك وبأسعار تنافسية.">
+<meta property="og:title" content="AG Studio — مواقع إلكترونية للمتاجر">
+<meta property="og:description" content="نبني لك موقعًا خاصًا بمتجرك حسب طلبك وبأسعار تنافسية، ونكون معك إلى آخر نقطة.">
+<meta name="theme-color" content="#0b2239">
+<link rel="icon" href="assets/favicon.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
@@ -17,110 +21,169 @@
 <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
 
 <header class="site-header">
-  <a class="brand" href="#top">عبدالملك</a>
-  <nav aria-label="التنقل الرئيسي">
-    <a href="#services">الخدمات</a>
-    <a href="#process">طريقة العمل</a>
-    <a href="#about">من أنا</a>
-    <a class="btn btn-small" href="#contact">تواصل معي</a>
+  <a class="brand" href="#about" aria-label="AG Studio — الصفحة الرئيسية">
+    <img src="assets/favicon.png" alt="" width="44" height="44">
+    <span>AG Studio</span>
+  </a>
+  <nav class="tabs" aria-label="أقسام الموقع">
+    <a href="#about" data-view="about">AG Studio</a>
+    <a href="#packages" data-view="packages">باقاتنا</a>
+    <a href="#contact" data-view="contact">تواصل معنا</a>
   </nav>
 </header>
 
-<main id="main">
-  <section class="hero" id="top">
-    <p class="kicker reveal">متاح لمشاريع جديدة</p>
-    <h1 class="reveal">أُنجز لك عملك <span class="hl">باحتراف</span> وفي موعده.</h1>
-    <p class="lead reveal">أخبرني بما تحتاجه. أردّ خلال يوم عمل واحد بخطة واضحة وسعر ثابت وموعد بدء.</p>
-    <div class="cta-row reveal">
-      <a class="btn" href="#contact">اطلب عرض سعر مجاني</a>
-      <a class="btn btn-ghost" href="#services">تعرّف على خدماتي</a>
+<main id="main" tabindex="-1">
+
+  <!-- ═══════ 1) AG Studio ═══════ -->
+  <section class="view" id="view-about" data-view="about" aria-labelledby="t-about">
+    <div class="hero">
+      <div class="hero-text">
+        <p class="kicker reveal">شركة مختصة في صناعة المواقع الإلكترونية</p>
+        <h1 id="t-about" class="reveal">متجرك يستحق موقعًا <span class="hl">يبيع لك</span> على مدار الساعة</h1>
+        <p class="lead reveal">نصمّم ونبني مواقع إلكترونية خاصة بمتجرك داخل ليبيا وخارجها، بتصميم حسب طلبك وبأسعار تنافسية، ونكون معك إلى آخر نقطة حتى تحصل على النتيجة التي تنتظرها.</p>
+        <div class="cta-row reveal">
+          <a class="btn" href="#packages">شاهد باقاتنا</a>
+          <a class="btn btn-ghost" data-wa="مرحبًا AG Studio، أريد الاستفسار عن خدماتكم.">تحدّث معنا على واتساب</a>
+        </div>
+      </div>
+      <div class="hero-logo reveal">
+        <img src="assets/logo.webp" alt="شعار AG Studio — درع يحتوي حرفي A وG ورسمًا بيانيًا، وتحته: Elgumati Studio" width="1200" height="896">
+      </div>
+    </div>
+
+    <div class="section">
+      <p class="kicker reveal">من نحن</p>
+      <h2 class="reveal">AG Studio: شريكك في النمو الرقمي</h2>
+      <div class="about-copy reveal">
+        <p><b>AG Studio</b> شركة مختصة في صناعة المواقع الإلكترونية لجميع المتاجر في ليبيا وخارجها. كل موقع نبنيه هو عمل خاص بالعميل، يُصمَّم حسب طلبه واحتياجات متجره، لا قوالب مكرّرة ولا حلول جاهزة.</p>
+        <p>نهدف إلى تطوير السوق الليبي بشكل خاص والأسواق العالمية بشكل عام، بحيث يصبح لدى كل متجر ليبي موقع إلكتروني يعرض فيه بضاعته وأسعاره، فيزداد حضور المتجر وشهرته ويرتفع دخله. نسهّل على صاحب المحل عرض منتجاته، ونسهّل على الزبون التواصل مع التاجر بضغطة واحدة.</p>
+        <p>ولا نتوقف عند الموقع: نطوّر لك <b>نظام ردّ آليًّا</b> خاصًّا بك وبمتجرك، ونبني لك المتجر والموقع الإلكتروني معًا، ونبقى معك إلى آخر نقطة. نجاحك هو مقياس نجاحنا، ونسعى دائمًا إلى إرضاء عملائنا وتطويرهم وزيادة دخلهم.</p>
+      </div>
+
+      <div class="cards features">
+        <article class="card reveal">
+          <span class="num">01</span>
+          <h3>تصميم خاص بك</h3>
+          <p>كل موقع يُبنى حسب طلبك وهوية متجرك، وهو شغل خاص بك وحدك.</p>
+        </article>
+        <article class="card key reveal">
+          <span class="num">02</span>
+          <h3>أسعار تنافسية</h3>
+          <p>جودة احترافية بأسعار مناسبة لأصحاب المتاجر والطلاب والشركات الناشئة.</p>
+        </article>
+        <article class="card reveal">
+          <span class="num">03</span>
+          <h3>نظام ردّ آلي</h3>
+          <p>نطوّر لمتجرك نظام ردّ آليًّا يخدم زبائنك ويوفّر وقتك.</p>
+        </article>
+        <article class="card reveal">
+          <span class="num">04</span>
+          <h3>معك إلى آخر نقطة</h3>
+          <p>من الفكرة إلى التسليم وما بعده، نتابع معك حتى تصل إلى النتيجة المرجوّة.</p>
+        </article>
+      </div>
     </div>
   </section>
 
-  <section id="services" class="section">
-    <p class="kicker reveal">الخدمات</p>
-    <h2 class="reveal">ما الذي أقدّمه لك؟</h2>
-    <p class="section-sub reveal">اختر خدمة واحدة أو اجمع بينها. الأسعار نقطة بداية، وتحصل دائمًا على عرض ثابت مكتوب قبل أي عمل.</p>
-    <div class="cards">
-      <article class="card reveal">
-        <span class="num">01</span>
-        <h3>الخدمة الأولى</h3>
-        <p>وصف قصير لما تقدّمه والنتيجة التي يحصل عليها العميل. استبدل هذا النص بنصك.</p>
-        <p class="price">ابتداءً من XX$</p>
-      </article>
-      <article class="card key reveal">
-        <span class="num">02</span>
-        <h3>الخدمة الثانية</h3>
-        <p>لمن هي، وماذا تشمل، وكم تستغرق عادةً.</p>
-        <p class="price">ابتداءً من XX$</p>
-      </article>
-      <article class="card reveal">
-        <span class="num">03</span>
-        <h3>الخدمة الثالثة</h3>
-        <p>عرض آخر، أو باقة مخصّصة للاحتياجات الأكبر أو غير المعتادة.</p>
-        <p class="price">عرض حسب الطلب</p>
-      </article>
+  <!-- ═══════ 2) باقاتنا ═══════ -->
+  <section class="view" id="view-packages" data-view="packages" aria-labelledby="t-packages" hidden>
+    <div class="section">
+      <p class="kicker">باقاتنا</p>
+      <h1 id="t-packages" class="h2">اختر الخدمة المناسبة لك</h1>
+      <p class="section-sub">السعر النهائي يحدَّد حسب طلبك ومتطلباتك. اضغط الزر وسيفتح لك واتساب مباشرة للتحدث معنا.</p>
+
+      <div class="cards packs">
+        <article class="card pack">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9M3 9v1a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0V9M5 13v7h14v-7M10 20v-4h4v4"/></svg>
+          <h3>بناء موقع إلكتروني لمتجر</h3>
+          <p>موقع احترافي يعرض بضاعتك وأسعارك ويسهّل على الزبون التواصل معك.</p>
+          <p class="price">من 50$ إلى 1000$</p>
+          <p class="price-note">السعر يحدَّد حسب المتجر وحسب العمل الذي تريده</p>
+          <a class="btn" data-wa="مرحبًا AG Studio، أريد الاستفسار عن: بناء موقع إلكتروني لمتجر.">اطلب عبر واتساب</a>
+        </article>
+
+        <article class="card pack">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5L2 9zM6 11.5V16c0 1.5 3 3 6 3s6-1.500 6-3v-4.500M22 9v6"/></svg>
+          <h3>مشروع تخرج كامل لطلاب الجامعة</h3>
+          <p>تقارير، تحليل بيانات وغيرها، بجودة عالية وحسب متطلبات الجامعة.</p>
+          <p class="price">من 200 إلى 2000 دينار ليبي</p>
+          <p class="price-note">السعر يحدَّد حسب الموضوع وحسب متطلباتك كطالب</p>
+          <a class="btn" data-wa="مرحبًا AG Studio، أريد الاستفسار عن: مشروع تخرج.">اطلب عبر واتساب</a>
+        </article>
+
+        <article class="card pack">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.500-3 8-7 10-4-2-7-5.500-7-10V6l7-3zM9 12l2 2 4-4"/></svg>
+          <h3>هوية بصرية كاملة وشعار</h3>
+          <p>هوية كاملة وشعار خاص بك للشركات الناشئة والجديدة في السوق.</p>
+          <p class="price">حسب الاتفاق</p>
+          <p class="price-note">السعر يحدَّد حسب الشركة ومتطلباتها</p>
+          <a class="btn" data-wa="مرحبًا AG Studio، أريد الاستفسار عن: هوية بصرية كاملة وشعار.">اطلب عبر واتساب</a>
+        </article>
+
+        <article class="card pack">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h4"/></svg>
+          <h3>قائمة أسعار للمطاعم والمقاهي</h3>
+          <p>قائمة أسعار (منيو) أنيقة وواضحة تجذب زبائنك وتسهّل الطلب.</p>
+          <p class="price">من 150 إلى 450 دينار ليبي</p>
+          <p class="price-note">السعر يحدَّد حسب طلبك</p>
+          <a class="btn" data-wa="مرحبًا AG Studio، أريد الاستفسار عن: قائمة أسعار لمطعم أو مقهى.">اطلب عبر واتساب</a>
+        </article>
+      </div>
     </div>
   </section>
 
-  <section id="process" class="section">
-    <p class="kicker reveal">طريقة العمل</p>
-    <h2 class="reveal">أربع خطوات من أول رسالة إلى التسليم</h2>
-    <ol class="steps">
-      <li class="reveal"><b>تتواصل معي.</b> أرسل رسالة بأي وسيلة أدناه. بضعة أسطر تكفي.</li>
-      <li class="reveal"><b>نتحدث.</b> مكالمة أو محادثة قصيرة لفهم هدفك وظروفك.</li>
-      <li class="reveal"><b>تستلم العرض.</b> النطاق والسعر والمدة مكتوبة، بلا مفاجآت.</li>
-      <li class="reveal"><b>أنفّذ وأسلّم.</b> تصلك تحديثات منتظمة وتعديلات حتى ترضى.</li>
-    </ol>
-  </section>
+  <!-- ═══════ 3) تواصل معنا ═══════ -->
+  <section class="view" id="view-contact" data-view="contact" aria-labelledby="t-contact" hidden>
+    <div class="section">
+      <p class="kicker">تواصل معنا</p>
+      <h1 id="t-contact" class="h2">نسعد بالردّ على استفسارك</h1>
+      <p class="section-sub">اختر الوسيلة الأسهل لك، أو اكتب لنا رسالة وسنردّ عليك في أقرب وقت.</p>
 
-  <section id="about" class="section">
-    <p class="kicker reveal">من أنا</p>
-    <h2 class="reveal">أعمل معك مباشرة، بلا وسطاء</h2>
-    <p class="about reveal">أنا عبدالملك. اكتب هنا جملتين أو ثلاثًا عن خبرتك وما تتقنه ولماذا يعود إليك العملاء. اجعلها شخصية ومحددة، فالناس يوظّفون أشخاصًا.</p>
-  </section>
+      <div class="contact-grid">
+        <ul class="methods">
+          <li><span>الهاتف / واتساب</span><a href="tel:+218925092782" dir="ltr">0925092782</a></li>
+          <li><span>البريد الإلكتروني</span><a href="mailto:agelgumatistudio2026@gmail.com" dir="ltr">agelgumatistudio2026@gmail.com</a></li>
+          <li><span>تيك توك</span><a href="https://www.tiktok.com/@ag.studio72" target="_blank" rel="noopener noreferrer" dir="ltr">@ag.studio72</a></li>
+          <li><span>إنستغرام</span><a href="https://www.instagram.com/ag_studio.2027" target="_blank" rel="noopener noreferrer" dir="ltr">@ag_studio.2027</a></li>
+        </ul>
 
-  <section id="contact" class="section">
-    <p class="kicker reveal">التواصل</p>
-    <h2 class="reveal">تواصل معي بالطريقة الأسهل لك</h2>
-    <p class="section-sub reveal">أردّ خلال يوم عمل واحد.</p>
-
-    <div class="contact-grid">
-      <ul class="methods reveal">
-        <li><span>البريد الإلكتروني</span><a href="mailto:you@example.com" dir="ltr">you@example.com</a></li>
-        <li><span>واتساب</span><a href="https://wa.me/0000000000" rel="noopener" dir="ltr">+00 000 000 0000</a></li>
-        <li><span>تيليجرام</span><a href="https://t.me/yourusername" rel="noopener" dir="ltr">@yourusername</a></li>
-        <li><span>لينكدإن</span><a href="https://www.linkedin.com/in/yourprofile" rel="noopener" dir="ltr">linkedin.com/in/yourprofile</a></li>
-        <li><span>ساعات العمل</span>الأحد–الخميس، 9:00–17:00 (بتوقيتك)</li>
-      </ul>
-
-      <form id="contact-form" class="card reveal" novalidate>
-        <label>اسمك
-          <input name="name" required autocomplete="name">
-        </label>
-        <label>بريدك الإلكتروني
-          <input name="email" type="email" required autocomplete="email" dir="ltr">
-        </label>
-        <label>الخدمة
-          <select name="service">
-            <option>الخدمة الأولى</option>
-            <option>الخدمة الثانية</option>
-            <option>الخدمة الثالثة</option>
-            <option>شيء آخر</option>
-          </select>
-        </label>
-        <label>ماذا تحتاج؟
-          <textarea name="message" rows="5" required></textarea>
-        </label>
-        <button class="btn" type="submit">أرسل الرسالة</button>
-        <p class="form-note" id="form-note" role="status">سيفتح تطبيق البريد في جهازك والرسالة جاهزة للإرسال.</p>
-      </form>
+        <form id="contact-form" class="card" novalidate>
+          <label>الاسم
+            <input name="name" required maxlength="80" autocomplete="name">
+          </label>
+          <label>الخدمة المطلوبة
+            <select name="service">
+              <option>موقع إلكتروني لمتجر</option>
+              <option>مشروع تخرج</option>
+              <option>هوية بصرية وشعار</option>
+              <option>قائمة أسعار لمطعم أو مقهى</option>
+              <option>شيء آخر</option>
+            </select>
+          </label>
+          <label>ماذا تحتاج؟
+            <textarea name="message" rows="5" required maxlength="1000"></textarea>
+          </label>
+          <button class="btn" type="submit">أرسل عبر واتساب</button>
+          <p class="form-note" id="form-note" role="status">سيفتح واتساب ورسالتك جاهزة للإرسال.</p>
+        </form>
+      </div>
     </div>
   </section>
 </main>
 
+<!-- شريط التواصل يظهر في كل الأقسام -->
+<aside class="contact-bar" aria-label="وسائل التواصل">
+  <div class="contact-bar-inner">
+    <strong>تواصل معنا</strong>
+    <a href="tel:+218925092782" dir="ltr">0925092782</a>
+    <a href="mailto:agelgumatistudio2026@gmail.com" dir="ltr">agelgumatistudio2026@gmail.com</a>
+    <a href="https://www.tiktok.com/@ag.studio72" target="_blank" rel="noopener noreferrer">تيك توك</a>
+    <a href="https://www.instagram.com/ag_studio.2027" target="_blank" rel="noopener noreferrer">إنستغرام</a>
+  </div>
+</aside>
+
 <footer class="site-footer">
-  <p>© <span id="year">2026</span> عبدالملك. جميع الحقوق محفوظة.</p>
+  <p>© <span id="year">2026</span> AG Studio — Elgumati Studio. جميع الحقوق محفوظة.</p>
 </footer>
 
 <script src="script.js"></script>
