@@ -16,7 +16,7 @@ document.querySelectorAll("[data-wa]").forEach((el) => {
 });
 
 /* ───────── تجهيز الحركة: العناوين كلمة كلمة، والعناصر تدخل بالتتابع ───────── */
-const RISE = ".kicker, .lead, .section-sub, .cta-row, .about-copy p, .card, .methods li, .steps li";
+const RISE = ".kicker, .lead, .section-sub, .cta-row, .hero-logo, .about-copy p, .card, .methods li, .steps li";
 
 function splitWords(el) {
   let i = 0;
@@ -134,17 +134,10 @@ function resize() {
   if (calm) { Object.assign(core, tgt); draw(0); }
 }
 
-// مكان النواة يتغير مع كل قسم، ونصفها خارج الإطار حتى لا تغطي النص
+// النواة صغيرة وخفيفة في الزاوية العلوية اليمنى، خلف كل المحتوى
 function aim() {
   if (!W) return;
-  const small = W < 820;
-  const spots = {
-    about:    small ? { x: .5, y: .27, s: .85, a: 1 } : { x: .27, y: .5, s: 1.1, a: 1 },
-    packages: { x: -.02, y: 1.05, s: 1.5, a: .4 },
-    contact:  { x: 1.02, y: -.03, s: 1.5, a: .4 },
-  };
-  const t = spots[current] || spots.about;
-  Object.assign(tgt, { x: t.x * W, y: t.y * H, s: t.s, a: t.a });
+  Object.assign(tgt, { x: W - 100 * u, y: 95 * u + 20, s: .55, a: .6 });
   kick = 1;
 }
 
