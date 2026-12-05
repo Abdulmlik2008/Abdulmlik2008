@@ -45,7 +45,7 @@ main:focus { outline: none; }
   max-width: var(--max); margin: 0 auto; padding: .9rem 1.25rem;
 }
 .brand { display: flex; align-items: center; gap: .6rem; text-decoration: none; color: var(--navy); font-weight: 900; font-size: 1.3rem; }
-.brand img { border-radius: 10px; }
+.brand img { height: 44px; width: auto; }
 .tabs { display: flex; gap: .4rem; padding: .35rem; border-radius: 16px; background: var(--bg2); box-shadow: var(--edge); }
 .tabs a {
   text-decoration: none; color: var(--ink); font-weight: 700; font-size: .98rem;
@@ -57,8 +57,8 @@ main:focus { outline: none; }
 .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 2.5rem; align-items: center; max-width: var(--max); margin: 0 auto; padding: 3rem 1.25rem 2rem; overflow-x: clip; }
 .hero-logo-wrap { position: relative; }
 /* الشعار الواضح في الأمام */
-.hero-logo { position: relative; background: #fff; border-radius: 28px; padding: 1.2rem; box-shadow: var(--edge); }
-.hero-logo img { width: 100%; height: auto; display: block; }
+.hero-logo { position: relative; }
+.hero-logo img { width: 100%; height: auto; display: block; filter: drop-shadow(0 18px 30px rgba(11, 34, 57, .18)); }
 /* وخلفه الشعار نفسه أكبر وشفاف */
 .wm { position: absolute; z-index: -1; left: 50%; top: 50%; width: 175%; max-width: none; height: auto; opacity: .15; pointer-events: none; user-select: none;
   translate: calc(-50% + var(--mx, 0) * 22px) calc(-50% + var(--my, 0) * 14px); animation: float 9s ease-in-out infinite; }
