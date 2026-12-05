@@ -1,0 +1,93 @@
+"use strict";
+// النصوص الإنجليزية. النصوص العربية تؤخذ من الصفحة نفسها (data-i18n).
+window.EN = {
+  "skip": "Skip to content",
+  "brand.label": "AG Studio — Home",
+  "lang.label": "Switch language",
+  "nav.label": "Site sections",
+  "tab.about": "AG Studio",
+  "tab.packages": "Our packages",
+  "tab.contact": "Contact us",
+
+  "hero.kicker": "A company specialized in building websites",
+  "hero.h1": "Your store deserves a website that <span class=\"hl\">sells for you</span> around the clock",
+  "hero.lead": "We design and build websites tailor-made for your store, in Libya and abroad — custom-designed to your request, at competitive prices — and we stay with you until you get the result you expect.",
+  "hero.cta1": "See our packages",
+  "hero.cta2": "Chat with us on WhatsApp",
+  "logo.alt": "AG Studio logo — a shield with the letters A and G and a bar chart, with the text Elgumati Studio underneath",
+
+  "about.kicker": "About us",
+  "about.h2": "AG Studio — your partner in digital growth",
+  "about.p1": "<b>AG Studio</b> is a company specialized in building websites for stores of all kinds, in Libya and abroad. Every website we build is custom work for the client, designed to your request and your store's needs — no recycled templates, no off-the-shelf solutions.",
+  "about.p2": "We aim to develop the Libyan market in particular, and global markets in general, so that every Libyan store has a website to showcase its goods and prices — raising its visibility and reputation and growing its income. We make it easy for the shop owner to display products, and easy for the customer to reach the merchant with one tap.",
+  "about.p3": "And we don't stop at the website: we develop a <b>custom auto-reply system</b> for you and your store, build the store and the website together, and stay with you to the very end. Your success is the measure of ours, and we always strive to satisfy our clients, help them grow and increase their income.",
+
+  "f1.h": "Designed for you",
+  "f1.p": "Every site is built to your request and your store's identity — custom work for you alone.",
+  "f2.h": "Competitive prices",
+  "f2.p": "Professional quality at prices that suit store owners, students and startups.",
+  "f3.h": "Auto-reply system",
+  "f3.p": "We build an auto-reply system for your store that serves your customers and saves you time.",
+  "f4.h": "With you to the end",
+  "f4.p": "From idea to delivery and beyond, we follow up until you reach the result you want.",
+
+  "pk.kicker": "Our packages",
+  "pk.h1": "Choose the service that fits you",
+  "pk.sub": "The final price depends on your request and requirements. Tap the button and WhatsApp opens so you can talk to us directly.",
+  "order": "Order via WhatsApp",
+  "p1.h": "Build a website for a store",
+  "p1.p": "A professional website that showcases your goods and prices and makes it easy for customers to reach you.",
+  "p1.price": "From $<span class=\"cnt\" data-to=\"50\">50</span> to $<span class=\"cnt\" data-to=\"1000\">1000</span>",
+  "p1.note": "Price depends on the store and the work you want",
+  "p2.h": "Complete graduation project for university students",
+  "p2.p": "Reports, data analysis and more, to a high standard and to your university's requirements.",
+  "p2.price": "From <span class=\"cnt\" data-to=\"200\">200</span> to <span class=\"cnt\" data-to=\"2000\">2000</span> Libyan dinars",
+  "p2.note": "Price depends on the topic and your requirements as a student",
+  "p3.h": "Complete visual identity & logo",
+  "p3.p": "A full identity and a logo of your own for startups and new companies entering the market.",
+  "p3.price": "By agreement",
+  "p3.note": "Price depends on the company and its requirements",
+  "p4.h": "Price list for restaurants & cafés",
+  "p4.p": "An elegant, clear menu that attracts your customers and makes ordering easy.",
+  "p4.price": "From <span class=\"cnt\" data-to=\"150\">150</span> to <span class=\"cnt\" data-to=\"450\">450</span> Libyan dinars",
+  "p4.note": "Price depends on your request",
+
+  "ct.kicker": "Contact us",
+  "ct.h1": "We're happy to answer your question",
+  "ct.sub": "Choose whichever way is easiest for you, or write us a message and we'll reply as soon as possible.",
+  "ct.phone": "Phone / WhatsApp",
+  "ct.email": "Email",
+  "ct.tiktok": "TikTok",
+  "ct.insta": "Instagram",
+  "fm.name": "Name",
+  "fm.service": "Service needed",
+  "fm.o1": "Website for a store",
+  "fm.o2": "Graduation project",
+  "fm.o3": "Visual identity & logo",
+  "fm.o4": "Price list for a restaurant or café",
+  "fm.o5": "Something else",
+  "fm.msg": "What do you need?",
+  "fm.send": "Send via WhatsApp",
+  "fm.note": "WhatsApp will open with your message ready to send.",
+  "fm.error": "Please enter your name and your message.",
+  "fm.opening": "Opening WhatsApp…",
+  "fm.hello": "Hello AG Studio, I'm {name}.\nService: {service}\n{message}",
+
+  "bar.label": "Contact methods",
+  "bar.title": "Contact us",
+  "footer": "© <span class=\"yr\">2026</span> AG Studio — Elgumati Studio. All rights reserved.",
+
+  "meta.title": "AG Studio — Websites for stores in Libya and abroad",
+  "meta.desc": "AG Studio builds websites for stores in Libya and abroad, plus graduation projects, visual identities and menus for restaurants and cafés. Custom design to your request at competitive prices.",
+  "meta.og": "AG Studio — Websites for stores"
+};
+
+// نصوص عربية لا تأتي من الصفحة مباشرة
+window.AR_EXTRA = {
+  "fm.error": "فضلًا أدخل اسمك ورسالتك.",
+  "fm.opening": "جارٍ فتح واتساب…",
+  "fm.hello": "مرحبًا AG Studio، أنا {name}.\nالخدمة: {service}\n{message}",
+  "meta.title": "AG Studio — مواقع إلكترونية للمتاجر في ليبيا وخارجها",
+  "meta.desc": "AG Studio شركة متخصصة في بناء المواقع الإلكترونية للمتاجر في ليبيا وخارجها، ومشاريع التخرج، والهوية البصرية، وقوائم أسعار المطاعم والمقاهي. تصميم خاص حسب طلبك وبأسعار تنافسية.",
+  "meta.og": "AG Studio — مواقع إلكترونية للمتاجر"
+};

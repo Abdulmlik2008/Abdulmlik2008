@@ -6,14 +6,87 @@ const waLink = (text) => `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(t
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 document.documentElement.classList.add("js");
-document.getElementById("year").textContent = new Date().getFullYear();
 
-// أزرار واتساب: كل عنصر فيه data-wa يفتح محادثة برسالة جاهزة
-document.querySelectorAll("[data-wa]").forEach((el) => {
-  el.href = waLink(el.dataset.wa);
-  el.target = "_blank";
-  el.rel = "noopener noreferrer";
+/* ───────── اللغتان: عربي / English ─────────
+   النص العربي موجود في الصفحة نفسها (data-i18n)، والإنجليزي في i18n.js (window.EN).
+   نلتقط العربي قبل أي تعديل على الصفحة، ثم نبدّل بين القاموسين عند الضغط على الزر. */
+const LANG_KEY = "ag-lang";
+const T = { ar: {}, en: window.EN || {} };
+document.querySelectorAll("[data-i18n]").forEach((el) => {
+  if (!(el.dataset.i18n in T.ar)) T.ar[el.dataset.i18n] = el.innerHTML;
 });
+document.querySelectorAll("[data-i18n-attr]").forEach((el) => {
+  el.dataset.i18nAttr.split(",").forEach((pair) => {
+    const [attr, key] = pair.split(":");
+    if (!(key in T.ar)) T.ar[key] = el.getAttribute(attr);
+  });
+});
+Object.assign(T.ar, window.AR_EXTRA || {});
+
+let lang = "ar";
+let noteState = null; // حالة سطر الملاحظة تحت النموذج، لنعيد كتابته بلغة الزائر الجديدة
+const t = (k) => (T[lang][k] != null ? T[lang][k] : T.ar[k]);
+
+function setNote(key, error) {
+  noteState = key ? { key, error: !!error } : null;
+  const n = document.getElementById("form-note");
+  n.textContent = t(key || "fm.note");
+  n.classList.toggle("error", !!error);
+}
+
+// أزرار واتساب: كل عنصر فيه data-wa يفتح محادثة برسالة جاهزة (data-wa-en للإنجليزية)
+function setWaLinks() {
+  document.querySelectorAll("[data-wa]").forEach((el) => {
+    el.href = waLink(lang === "en" && el.dataset.waEn ? el.dataset.waEn : el.dataset.wa);
+    el.target = "_blank";
+    el.rel = "noopener noreferrer";
+  });
+}
+
+function applyLang(next, first) {
+  lang = next;
+  const root = document.documentElement;
+  root.lang = lang;
+  root.dir = lang === "ar" ? "rtl" : "ltr";
+
+  // عند أول تحميل بالعربية لا حاجة لإعادة كتابة شيء: الصفحة عربية أصلًا
+  if (!(first && lang === "ar")) {
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      el.innerHTML = t(el.dataset.i18n);
+      // العناوين تُقسَّم كلمة كلمة للحركة (عند أول تحميل يتم التقسيم لاحقًا)
+      if (!first && el.matches("h1, h2")) splitWords(el);
+    });
+    document.querySelectorAll("[data-i18n-attr]").forEach((el) => {
+      el.dataset.i18nAttr.split(",").forEach((pair) => {
+        const [attr, key] = pair.split(":");
+        el.setAttribute(attr, t(key));
+      });
+    });
+  }
+
+  // الزر يعرض اللغة التي سينتقل إليها الزائر
+  const label = document.getElementById("lang-text");
+  label.textContent = lang === "ar" ? "EN" : "عربي";
+  label.lang = lang === "ar" ? "en" : "ar";
+
+  document.title = t("meta.title");
+  document.querySelector('meta[name="description"]').content = t("meta.desc");
+  document.querySelector('meta[property="og:title"]').content = t("meta.og");
+  document.querySelectorAll(".yr").forEach((el) => { el.textContent = new Date().getFullYear(); });
+  setWaLinks();
+  if (noteState) setNote(noteState.key, noteState.error);
+
+  if (!first) {
+    try { localStorage.setItem(LANG_KEY, lang); } catch (_) { /* التخزين غير متاح: لا بأس */ }
+    sweep.classList.remove("go"); void sweep.offsetWidth; sweep.classList.add("go");
+  }
+}
+
+document.getElementById("lang-btn").addEventListener("click", () => applyLang(lang === "ar" ? "en" : "ar"));
+
+let savedLang = null;
+try { savedLang = localStorage.getItem(LANG_KEY); } catch (_) { /* تجاهل */ }
+applyLang(savedLang === "en" ? "en" : "ar", true);
 
 /* ───────── تجهيز الحركة: العناوين كلمة كلمة، والعناصر تدخل بالتتابع ───────── */
 const RISE = ".kicker, .lead, .section-sub, .cta-row, .hero-logo, .about-copy p, .card, .methods li, .steps li";
@@ -212,7 +285,6 @@ if (!calm) { Object.assign(core, tgt); requestAnimationFrame(draw); }
 
 /* ───────── نموذج التواصل: يُرسل عبر واتساب، مع تنظيف المدخلات ───────── */
 const form = document.getElementById("contact-form");
-const note = document.getElementById("form-note");
 const clean = (s) => String(s).replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
 
 form.addEventListener("submit", (e) => {
@@ -225,11 +297,14 @@ form.addEventListener("submit", (e) => {
   if (!name || !message) {
     if (!name) form.elements.name.setAttribute("aria-invalid", "true");
     if (!message) form.elements.message.setAttribute("aria-invalid", "true");
-    note.textContent = "فضلًا أدخل اسمك ورسالتك.";
-    note.classList.add("error");
+    setNote("fm.error", true);
     return;
   }
-  note.classList.remove("error");
-  note.textContent = "جارٍ فتح واتساب…";
-  window.open(waLink(`مرحبًا AG Studio، أنا ${name}.\nالخدمة: ${service}\n${message}`), "_blank", "noopener,noreferrer");
+  setNote("fm.opening", false);
+  // دوال الاستبدال تمنع تفسير رموز مثل $& إن كتبها الزائر في رسالته
+  const text = t("fm.hello")
+    .replace("{name}", () => name)
+    .replace("{service}", () => service)
+    .replace("{message}", () => message);
+  window.open(waLink(text), "_blank", "noopener,noreferrer");
 });

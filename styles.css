@@ -28,24 +28,35 @@ body {
     radial-gradient(40% 40% at 0% 100%, color-mix(in srgb, var(--navy) 9%, transparent), transparent 70%),
     var(--bg);
 }
+html[lang="en"] body { line-height: 1.7; }
 h1, h2, h3 { line-height: 1.35; margin: 0 0 .5em; font-weight: 800; color: var(--navy); }
 h1 { font-size: clamp(2rem, 5.2vw, 3.6rem); font-weight: 900; text-wrap: balance; }
 h2, .h2 { font-size: clamp(1.6rem, 3.6vw, 2.4rem); }
 h3 { font-size: 1.3rem; }
 a { color: var(--blue); }
 .hl { background: var(--shine); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.skip { position: absolute; right: -999px; }
-.skip:focus { right: 1rem; top: 1rem; background: var(--navy); color: #fff; padding: .5rem 1rem; z-index: 20; border-radius: 8px; }
+.skip { position: absolute; inset-inline-start: -999px; }
+.skip:focus { inset-inline-start: 1rem; top: 1rem; background: var(--navy); color: #fff; padding: .5rem 1rem; z-index: 20; border-radius: 8px; }
 main:focus { outline: none; }
 [hidden] { display: none !important; }
 
-/* الرأس: الشعار على اليمين والخانات الثلاث على اليسار */
+/* الرأس: الشعار في البداية، ثم زر اللغة، ثم الخانات الثلاث في النهاية (ينعكس تلقائيًا مع اللغة) */
 .site-header {
   display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
   max-width: var(--max); margin: 0 auto; padding: .9rem 1.25rem;
 }
 .brand { display: flex; align-items: center; gap: .6rem; text-decoration: none; color: var(--navy); font-weight: 900; font-size: 1.3rem; }
 .brand img { height: 44px; width: auto; }
+.lang {
+  display: inline-flex; align-items: center; gap: .45rem; cursor: pointer;
+  margin-inline-start: auto; padding: .5rem 1rem; border-radius: 14px; border: 0;
+  background: var(--bg2); color: var(--navy); box-shadow: var(--edge);
+  font: 800 .95rem var(--font); line-height: 1.4;
+  transition: background .25s, color .25s, transform .3s var(--ease);
+}
+.lang svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; flex: none; }
+.lang:hover { background: color-mix(in srgb, var(--blue2) 14%, #fff); transform: translateY(-1px); }
+.lang:active { transform: scale(.97); }
 .tabs { display: flex; gap: .4rem; padding: .35rem; border-radius: 16px; background: var(--bg2); box-shadow: var(--edge); }
 .tabs a {
   text-decoration: none; color: var(--ink); font-weight: 700; font-size: .98rem;
@@ -65,6 +76,7 @@ main:focus { outline: none; }
 .section { max-width: var(--max); margin: 0 auto; padding: 3rem 1.25rem; }
 .kicker { display: flex; align-items: center; gap: 14px; margin: 0 0 .9rem; color: var(--blue); font-weight: 800; font-size: 1.05rem; }
 .kicker::before { content: ""; width: 40px; height: 3px; border-radius: 3px; background: linear-gradient(270deg, var(--blue), transparent); }
+[dir="ltr"] .kicker::before { background: linear-gradient(90deg, var(--blue), transparent); }
 .lead { font-size: 1.2rem; color: var(--muted); max-width: 48ch; }
 .section-sub { color: var(--muted); max-width: 60ch; margin-bottom: 2rem; }
 .about-copy { max-width: 70ch; color: var(--muted); }
@@ -90,7 +102,7 @@ main:focus { outline: none; }
   background: linear-gradient(160deg, color-mix(in srgb, var(--blue2) 16%, transparent), transparent), var(--card);
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--blue) 55%, transparent), 0 30px 60px -36px var(--blue);
 }
-.card .num { position: absolute; top: 1rem; left: 1.4rem; font-size: 2rem; font-weight: 900; color: color-mix(in srgb, var(--blue) 25%, transparent); }
+.card .num { position: absolute; top: 1rem; inset-inline-end: 1.4rem; font-size: 2rem; font-weight: 900; color: color-mix(in srgb, var(--blue) 25%, transparent); }
 .card h3 { margin-top: 1.2rem; }
 .card p { color: var(--muted); margin: 0 0 .6rem; }
 
@@ -175,18 +187,20 @@ main { perspective: 2400px; }
   .contact-grid, .hero { grid-template-columns: 1fr; }
   .hero { padding-top: 1.5rem; }
   .hero-logo-wrap { order: -1; }
-  .site-header { justify-content: center; }
+  .site-header { gap: .6rem 1rem; }
+  .tabs { order: 3; width: 100%; justify-content: space-between; }
+  .tabs a { flex: 1; text-align: center; }
 }
 @media (max-width: 480px) {
   body { font-size: 17px; }
-  .tabs { width: 100%; justify-content: space-between; }
-  .tabs a { padding: .5rem .7rem; font-size: .9rem; flex: 1; text-align: center; }
+  .tabs a { padding: .5rem .5rem; font-size: .9rem; }
+  .lang { padding: .45rem .85rem; }
   .brand { font-size: 1.15rem; }
   .contact-bar-inner { font-size: .85rem; gap: .2rem .9rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .btn, .tabs a { transition: none; }
+  .btn, .tabs a, .lang { transition: none; }
   .wm, body::after, .hl, .sweep.go { animation: none !important; }
   .js .reveal:not(.in), .js .head:not(.in) .w { opacity: 1; }
   .js .reveal.in, .js .head.in .w, .view.enter { animation: none !important; }
