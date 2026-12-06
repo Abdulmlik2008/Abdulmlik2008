@@ -1,0 +1,155 @@
+-- ═══════════════════════════════════════════════════════════════
+--  AG Studio — قاعدة بيانات لوحة الإدارة (Supabase / PostgreSQL)
+--  الصقه كاملًا في: Supabase ▸ SQL Editor ▸ New query ▸ Run
+--  آمن لإعادة التشغيل مرة ثانية (idempotent)، ولا يحذف بياناتك.
+-- ═══════════════════════════════════════════════════════════════
+
+-- ───────── 1) من هو الأدمن؟ جدول لا يقرؤه أحد عبر الـ API ─────────
+create table if not exists public.admin_users (
+  user_id uuid primary key references auth.users (id) on delete cascade
+);
+alter table public.admin_users enable row level security;   -- بلا سياسات = مقفل بالكامل
+
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public, auth as $$
+  select exists (select 1 from public.admin_users where user_id = auth.uid());
+$$;
+revoke all on function public.is_admin() from public;
+grant execute on function public.is_admin() to anon, authenticated;
+
+-- ───────── 2) الجداول ─────────
+-- الطلبيات: تصل من الموقع (source = site) أو تُضاف يدويًا من واتساب (source = whatsapp)
+create table if not exists public.orders (
+  id         uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  name       text not null check (char_length(btrim(name)) between 1 and 80),
+  phone      text not null check (char_length(btrim(phone)) between 5 and 25),
+  service    text not null check (char_length(btrim(service)) between 1 and 120),
+  details    text not null default '' check (char_length(details) <= 1000),
+  source     text not null default 'site' check (source in ('site', 'whatsapp')),
+  status     text not null default 'new'  check (status in ('new', 'accepted', 'rejected'))
+);
+
+-- المشاريع (تحت التنفيذ): 1 قيد التفاهم، 2 قيد التنفيذ، 3 قيد التجربة، 4 تم التسليم
+create table if not exists public.projects (
+  id           uuid primary key default gen_random_uuid(),
+  created_at   timestamptz not null default now(),
+  order_id     uuid references public.orders (id) on delete set null,
+  client_name  text not null check (char_length(btrim(client_name)) between 1 and 80),
+  client_phone text not null default '' check (char_length(client_phone) <= 25),
+  title        text not null check (char_length(btrim(title)) between 1 and 160),
+  price        numeric(12, 2) check (price is null or price >= 0),
+  currency     text not null default 'LYD' check (currency in ('LYD', 'USD')),
+  stage        smallint not null default 1 check (stage between 1 and 4),
+  notes        text not null default '' check (char_length(notes) <= 2000),
+  started_at   date not null default current_date,
+  delivered_at date
+);
+
+-- وصلات القبض: ثلاث مراحل دفع (1 عربون، 2 دفعة بدء العمل، 3 دفعة ما قبل التسليم)
+create table if not exists public.payments (
+  id         uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  receipt_no bigint generated always as identity unique,
+  project_id uuid not null references public.projects (id) on delete cascade,
+  phase      smallint not null check (phase between 1 and 3),
+  amount     numeric(12, 2) not null check (amount > 0),
+  method     text not null check (method in ('cash', 'transfer')),
+  paid_at    date not null default current_date,
+  note       text not null default '' check (char_length(note) <= 300)
+);
+
+-- مصروفات الشركة (لحساب الربح والخسارة)
+create table if not exists public.expenses (
+  id         uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  title      text not null check (char_length(btrim(title)) between 1 and 160),
+  amount     numeric(12, 2) not null check (amount > 0),
+  currency   text not null default 'LYD' check (currency in ('LYD', 'USD')),
+  category   text not null default 'other' check (char_length(category) <= 40),
+  spent_at   date not null default current_date,
+  project_id uuid references public.projects (id) on delete set null
+);
+
+-- الفواتير الصادرة (نسخة ثابتة من البيانات وقت الإصدار)
+create sequence if not exists public.invoice_seq;
+create table if not exists public.invoices (
+  id         uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  number     text not null unique
+             default ('AG-' || to_char(now(), 'YY') || '-' || lpad(nextval('public.invoice_seq')::text, 4, '0')),
+  kind       text not null check (kind in ('client', 'internal')),
+  project_id uuid references public.projects (id) on delete set null,
+  data       jsonb not null
+);
+
+create index if not exists orders_created_idx   on public.orders (created_at desc);
+create index if not exists payments_project_idx on public.payments (project_id);
+create index if not exists expenses_date_idx    on public.expenses (spent_at desc);
+
+-- ───────── 3) حماية الطلبات العامة من الإغراق (Spam) ─────────
+-- الزائر يقدر يضيف طلبًا فقط، وبحدّ أقصى: 8 كل دقيقة و60 كل ساعة.
+create or replace function public.orders_throttle() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.source = 'site' then
+    if (select count(*) from public.orders where source = 'site' and created_at > now() - interval '1 minute') >= 8
+       or (select count(*) from public.orders where source = 'site' and created_at > now() - interval '1 hour') >= 60 then
+      raise exception 'too_many_orders' using errcode = 'P0001';
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists orders_throttle on public.orders;
+create trigger orders_throttle before insert on public.orders
+  for each row execute function public.orders_throttle();
+
+-- ───────── 4) الصلاحيات: إغلاق كل شيء ثم فتح الضروري فقط ─────────
+revoke all on all tables    in schema public from anon, authenticated;
+revoke all on all sequences in schema public from anon, authenticated;
+alter default privileges in schema public revoke all on tables    from anon, authenticated;
+alter default privileges in schema public revoke all on sequences from anon, authenticated;
+
+grant select, insert, update, delete on public.orders, public.projects, public.payments,
+                                        public.expenses, public.invoices to authenticated;
+grant usage on sequence public.invoice_seq to authenticated;
+grant insert on public.orders to anon;                       -- الزائر: إضافة طلب فقط، بلا قراءة
+
+-- ───────── 5) سياسات الأمان على مستوى الصف (RLS) ─────────
+alter table public.orders   enable row level security;
+alter table public.projects enable row level security;
+alter table public.payments enable row level security;
+alter table public.expenses enable row level security;
+alter table public.invoices enable row level security;
+
+drop policy if exists "admin full access" on public.orders;
+drop policy if exists "visitor can place order" on public.orders;
+create policy "admin full access" on public.orders for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+create policy "visitor can place order" on public.orders for insert to anon
+  with check (source = 'site' and status = 'new');
+
+drop policy if exists "admin full access" on public.projects;
+create policy "admin full access" on public.projects for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "admin full access" on public.payments;
+create policy "admin full access" on public.payments for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "admin full access" on public.expenses;
+create policy "admin full access" on public.expenses for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "admin full access" on public.invoices;
+create policy "admin full access" on public.invoices for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+-- ═══════════════════════════════════════════════════════════════
+--  6) آخر خطوة (بعد إنشاء حساب الأدمن من Authentication ▸ Users):
+--  غيّر البريد أدناه إلى بريد الأدمن ثم شغّل السطر وحده:
+--
+--  insert into public.admin_users (user_id)
+--  select id from auth.users where email = 'اسمك@ag-admin.app'
+--  on conflict do nothing;
+-- ═══════════════════════════════════════════════════════════════

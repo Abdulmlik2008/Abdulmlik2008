@@ -35,6 +35,7 @@ h2, .h2 { font-size: clamp(1.6rem, 3.6vw, 2.4rem); }
 h3 { font-size: 1.3rem; }
 a { color: var(--blue); }
 .hl { background: var(--shine); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hp { position: absolute; inset-inline-start: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .skip { position: absolute; inset-inline-start: -999px; }
 .skip:focus { inset-inline-start: 1rem; top: 1rem; background: var(--navy); color: #fff; padding: .5rem 1rem; z-index: 20; border-radius: 8px; }
 main:focus { outline: none; }

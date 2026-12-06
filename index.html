@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://*.supabase.co; form-action 'none'; base-uri 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>AG Studio — مواقع إلكترونية للمتاجر في ليبيا وخارجها</title>
 <meta name="description" content="AG Studio شركة متخصصة في بناء المواقع الإلكترونية للمتاجر في ليبيا وخارجها، ومشاريع التخرج، والهوية البصرية، وقوائم أسعار المطاعم والمقاهي. تصميم خاص حسب طلبك وبأسعار تنافسية.">
 <meta property="og:title" content="AG Studio — مواقع إلكترونية للمتاجر">
 <meta property="og:description" content="نبني لك موقعًا خاصًا بمتجرك حسب طلبك وبأسعار تنافسية، ونكون معك إلى آخر نقطة.">
 <meta name="theme-color" content="#0b2239">
-<link rel="icon" href="assets/favicon.png?v=8" type="image/png">
+<link rel="icon" href="assets/favicon.png?v=9" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
 <div class="bg" aria-hidden="true"></div>
@@ -24,7 +24,7 @@
 
 <header class="site-header">
   <a class="brand" href="#about" data-i18n-attr="aria-label:brand.label" aria-label="AG Studio — الصفحة الرئيسية">
-    <img src="assets/mark.png?v=8" alt="" height="44">
+    <img src="assets/mark.png?v=9" alt="" height="44">
     <span>AG Studio</span>
   </a>
   <!-- زر تبديل اللغة (عربي / English) -->
@@ -54,9 +54,9 @@
         </div>
       </div>
       <div class="hero-logo-wrap">
-        <img class="wm" src="assets/wm-shield.webp?v=8" alt="" aria-hidden="true">
+        <img class="wm" src="assets/wm-shield.webp?v=9" alt="" aria-hidden="true">
         <div class="hero-logo">
-          <img src="assets/logo-transparent.webp?v=8" data-i18n-attr="alt:logo.alt" alt="شعار AG Studio — درع يحتوي حرفي A وG ورسمًا بيانيًا، وتحته: Elgumati Studio" width="944" height="735">
+          <img src="assets/logo-transparent.webp?v=9" data-i18n-attr="alt:logo.alt" alt="شعار AG Studio — درع يحتوي حرفي A وG ورسمًا بيانيًا، وتحته: Elgumati Studio" width="944" height="735">
         </div>
       </div>
     </div>
@@ -161,6 +161,9 @@
           <label><span data-i18n="fm.name">الاسم</span>
             <input name="name" required maxlength="80" autocomplete="name">
           </label>
+          <label><span data-i18n="fm.phone">رقم الهاتف</span>
+            <input name="phone" type="tel" inputmode="tel" required maxlength="25" autocomplete="tel" dir="ltr">
+          </label>
           <label><span data-i18n="fm.service">الخدمة المطلوبة</span>
             <select name="service">
               <option data-i18n="fm.o1">موقع إلكتروني لمتجر</option>
@@ -173,8 +176,10 @@
           <label><span data-i18n="fm.msg">ماذا تحتاج؟</span>
             <textarea name="message" rows="5" required maxlength="1000"></textarea>
           </label>
-          <button class="btn" type="submit" data-i18n="fm.send">أرسل عبر واتساب</button>
-          <p class="form-note" id="form-note" role="status" data-i18n="fm.note">سيفتح واتساب ورسالتك جاهزة للإرسال.</p>
+          <div class="hp" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+          <button class="btn" id="send-btn" type="submit" data-i18n="fm.send">إرسال الطلب</button>
+          <p class="form-note" id="form-note" role="status" data-i18n="fm.note">بعد الإرسال سنتواصل معك على الرقم الذي كتبته.</p>
+          <a class="btn btn-ghost" id="wa-follow" hidden data-i18n="fm.wafollow">تأكيد الطلب عبر واتساب أيضًا</a>
         </form>
       </div>
     </div>
@@ -196,7 +201,9 @@
   <p data-i18n="footer">© <span class="yr">2026</span> AG Studio — Elgumati Studio. جميع الحقوق محفوظة.</p>
 </footer>
 
-<script src="i18n.js?v=8"></script>
-<script src="script.js?v=8"></script>
+<script src="config.js?v=9"></script>
+<script src="supabase-lite.js?v=9"></script>
+<script src="i18n.js?v=9"></script>
+<script src="script.js?v=9"></script>
 </body>
 </html>

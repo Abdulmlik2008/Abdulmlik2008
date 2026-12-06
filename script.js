@@ -283,28 +283,54 @@ show(true);
 resize();
 if (!calm) { Object.assign(core, tgt); requestAnimationFrame(draw); }
 
-/* ───────── نموذج التواصل: يُرسل عبر واتساب، مع تنظيف المدخلات ───────── */
+/* ───────── نموذج التواصل: يحفظ الطلب في قاعدة البيانات (ويُرسل عبر واتساب إن لم تُربط بعد) ───────── */
 const form = document.getElementById("contact-form");
+const sendBtn = document.getElementById("send-btn");
+const waFollow = document.getElementById("wa-follow");
 const clean = (s) => String(s).replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
+// أرقام الهاتف قد تُكتب بأرقام عربية (٠٩٢…): نحوّلها لأرقام لاتينية
+const latinDigits = (s) => String(s).replace(/[\u0660-\u0669]/g, (c) => c.charCodeAt(0) - 0x660).replace(/[\u06f0-\u06f9]/g, (c) => c.charCodeAt(0) - 0x6f0);
+let lastSend = 0;
 
-form.addEventListener("submit", (e) => {
+form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const name = clean(form.elements.name.value).slice(0, 80);
+  const phone = clean(latinDigits(form.elements.phone.value)).slice(0, 25);
   const service = clean(form.elements.service.value);
   const message = clean(form.elements.message.value).slice(0, 1000);
 
-  ["name", "message"].forEach((k) => form.elements[k].removeAttribute("aria-invalid"));
-  if (!name || !message) {
+  ["name", "phone", "message"].forEach((k) => form.elements[k].removeAttribute("aria-invalid"));
+  const badPhone = phone.replace(/\D/g, "").length < 7;
+  if (!name || !message || badPhone) {
     if (!name) form.elements.name.setAttribute("aria-invalid", "true");
+    if (badPhone) form.elements.phone.setAttribute("aria-invalid", "true");
     if (!message) form.elements.message.setAttribute("aria-invalid", "true");
     setNote("fm.error", true);
     return;
   }
-  setNote("fm.opening", false);
   // دوال الاستبدال تمنع تفسير رموز مثل $& إن كتبها الزائر في رسالته
-  const text = t("fm.hello")
-    .replace("{name}", () => name)
-    .replace("{service}", () => service)
-    .replace("{message}", () => message);
-  window.open(waLink(text), "_blank", "noopener,noreferrer");
+  const hello = () => t("fm.hello")
+    .replace("{name}", () => name).replace("{phone}", () => phone)
+    .replace("{service}", () => service).replace("{message}", () => message);
+
+  if (!window.AGDB || !window.AGDB.configured) {   // قاعدة البيانات غير مربوطة: نفتح واتساب كما كان
+    setNote("fm.opening", false);
+    window.open(waLink(hello()), "_blank", "noopener,noreferrer");
+    return;
+  }
+  if (form.elements.website.value) { setNote("fm.sent", false); return; }   // فخ للروبوتات: حقل مخفي
+  if (Date.now() - lastSend < 20000) { setNote("fm.limit", true); return; }
+  lastSend = Date.now();
+  sendBtn.disabled = true;
+  setNote("fm.sending", false);
+  try {
+    await window.AGDB.placeOrder({ name, phone, service, details: message, source: "site", status: "new" });
+    setNote("fm.sent", false);
+    form.elements.message.value = "";
+    waFollow.href = waLink(hello()); waFollow.target = "_blank"; waFollow.rel = "noopener noreferrer";
+    waFollow.hidden = false;
+  } catch (err) {
+    setNote(/too_many_orders/.test(err.message) ? "fm.limit" : "fm.fail", true);
+    lastSend = 0;
+  } finally { sendBtn.disabled = false; }
 });
