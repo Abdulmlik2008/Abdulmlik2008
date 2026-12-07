@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://*.supabase.co; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#0b2239">
+<title>AG Studio — لوحة الإدارة (عرض تجريبي)</title>
+<link rel="icon" href="assets/favicon.png?v=9" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=9">
+<link rel="stylesheet" href="admin.css?v=11">
+</head>
+<body class="admin demo">
+<div class="demo-banner">عرض تجريبي ببيانات وهمية — لا يُحفظ شيء. الدخول: أي اسم + الرمز <b dir="ltr">demo</b></div>
+<div class="bg" aria-hidden="true"></div>
+<div class="sweep" aria-hidden="true"></div>
+
+<!-- ═══════ تسجيل الدخول ═══════ -->
+<section id="login" class="login" hidden>
+  <div class="login-wrap">
+    <img class="wm" src="assets/wm-shield.webp?v=9" alt="" aria-hidden="true">
+    <form id="login-form" class="card login-card" novalidate autocomplete="on">
+      <img class="login-logo" src="assets/logo-transparent.webp?v=9" alt="AG Studio — Elgumati Studio" width="944" height="735">
+      <h1 class="h2">لوحة الإدارة</h1>
+      <p class="muted">دخول المسؤول فقط</p>
+      <label><span>الاسم</span>
+        <input id="login-name" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" required maxlength="80">
+      </label>
+      <label><span>رمز الدخول</span>
+        <input id="login-pass" name="password" type="password" autocomplete="current-password" dir="ltr" required maxlength="200">
+      </label>
+      <label class="check"><input id="login-remember" type="checkbox"> <span>تذكّرني على هذا الجهاز</span></label>
+      <button class="btn" id="login-btn" type="submit">دخول</button>
+      <p class="form-note" id="login-note" role="alert"></p>
+    </form>
+  </div>
+</section>
+
+<!-- ═══════ اللوحة ═══════ -->
+<div id="app" hidden>
+  <header class="site-header">
+    <a class="brand" href="#orders" aria-label="AG Studio — لوحة الإدارة">
+      <img src="assets/mark.png?v=9" alt="" height="44">
+      <span>AG Studio</span><small class="role">الإدارة</small>
+    </a>
+    <button class="lang" id="logout" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/></svg>
+      <span>خروج</span>
+    </button>
+    <nav class="tabs" aria-label="أقسام لوحة الإدارة">
+      <a href="#orders" data-view="orders">الطلبيات<b class="badge" id="badge-orders" hidden>0</b></a>
+      <a href="#projects" data-view="projects">تحت التنفيذ</a>
+      <a href="#receipts" data-view="receipts">وصلات القبض</a>
+      <a href="#invoices" data-view="invoices">الفواتير</a>
+      <a href="#finance" data-view="finance">الحسابات</a>
+    </nav>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="view" id="view-orders" data-view="orders" hidden></section>
+    <section class="view" id="view-projects" data-view="projects" hidden></section>
+    <section class="view" id="view-receipts" data-view="receipts" hidden></section>
+    <section class="view" id="view-invoices" data-view="invoices" hidden></section>
+    <section class="view" id="view-finance" data-view="finance" hidden></section>
+  </main>
+</div>
+
+<noscript><p class="noscript">هذه الصفحة تحتاج JavaScript.</p></noscript>
+<dialog id="dlg" class="modal"></dialog>
+<dialog id="cfm" class="modal modal-sm"></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="print-root" aria-hidden="true"></div>
+
+<script src="demo-db.js?v=1"></script>
+<script src="vendor/qrcode.js?v=9"></script>
+<script src="admin.js?v=9"></script>
+</body>
+</html>
