@@ -165,7 +165,9 @@ button.btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 .sh-qr ul { list-style: none; margin: 0; padding: 0; font-size: 12px; line-height: 1.8; }
 .sh-qr li b { color: #1f5a85; }
 .sh-qr li span { direction: ltr; unicode-bidi: isolate; display: inline-block; }
-.sh-stamps { display: flex; align-items: center; gap: 4px; min-height: 130px; }
+.sh-sumrow { display: flex; align-items: center; gap: 18px; margin-top: 14px; }
+.sh-sumrow .sh-sum { flex: 0 0 300px; margin: 0; }
+.sh-stamps { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 150px; }
 .sh-thanks { text-align: center; font-size: 12px; color: #4d6073; border-top: 1px dashed #cdd8e2; margin-top: 16px; padding-top: 8px; }
 .stamp { position: relative; display: inline-block; container-type: inline-size; width: 150px; }
 .stamp.lg { width: 190px; }

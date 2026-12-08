@@ -529,7 +529,7 @@ function stampEl(kind, big, rot, dateStr) {
     const mon = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"][d.getMonth()];
     w.append(h("div", { class: "sdate" },
       h("span", { class: "en", text: `DATE: ${pad(d.getDate())} / ${mon} / ${d.getFullYear()}` }),
-      h("span", { class: "ar", text: `التاريخ: ${pad(d.getDate())} / ${pad(d.getMonth() + 1)} / ${d.getFullYear()}` })));
+      h("span", { class: "ar" }, "التاريخ: ", h("bdi", { dir: "ltr", text: `${pad(d.getDate())} / ${pad(d.getMonth() + 1)} / ${d.getFullYear()}` }))));
   }
   return w;
 }
@@ -560,17 +560,18 @@ function sheetClient(inv) {
       h("div", { class: "sh-box" }, h("h4", { text: "بيانات الزبون" }), h("p", { text: d.client.name }), h("small", { dir: "ltr", text: d.client.phone || "" })),
       h("div", { class: "sh-box" }, h("h4", { text: "المشروع" }), h("p", { text: d.project.title }), h("small", { text: `مدة العمل: ${d.days} يوم` }))),
     h("table", { class: "sh-table" }, h("thead", {}, h("tr", {}, ["رقم الوصل", "المرحلة", "الطريقة", "التاريخ", "المبلغ"].map((t) => h("th", { text: t })))), h("tbody", {}, rows)),
+    h("div", { class: "sh-sumrow" },
     h("div", { class: "sh-sum" },
       d.totals.price != null ? h("div", {}, h("span", { text: "قيمة المشروع" }), h("bdi", { dir: "ltr", text: mny(d.totals.price, c) })) : null,
       h("div", {}, h("span", { text: "إجمالي المدفوع" }), h("bdi", { dir: "ltr", text: mny(d.totals.paid, c) })),
       rem == null ? null : h("div", { class: rem > 0 ? "neg" : "ok" }, h("span", { text: rem > 0 ? "المتبقي" : "الحالة" }), rem > 0 ? h("bdi", { dir: "ltr", text: mny(rem, c) }) : h("span", { text: "خالص كامل" }))),
+      h("div", { class: "sh-stamps" }, stamps)),
     h("div", { class: "sh-foot" },
       h("div", { class: "sh-qr" }, q,
         h("ul", {}, h("li", {}, h("b", { text: "موقعنا: " }), h("span", { text: siteUrl().replace(/^https?:\/\//, "").replace(/\/$/, "") || "—" })),
           h("li", {}, h("b", { text: "تيك توك: " }), h("span", { text: "@ag.studio72" })),
           h("li", {}, h("b", { text: "إنستغرام: " }), h("span", { text: "@ag_studio.2027" })),
-          h("li", {}, h("b", { text: "هاتف / واتساب: " }), h("span", { text: "0925092782" })))),
-      h("div", { class: "sh-stamps" }, stamps)),
+          h("li", {}, h("b", { text: "هاتف / واتساب: " }), h("span", { text: "0925092782" }))))),
     h("div", { class: "sh-thanks", text: "شكرًا لثقتكم بـ AG Studio — نكون معكم إلى آخر نقطة." }));
 }
 
