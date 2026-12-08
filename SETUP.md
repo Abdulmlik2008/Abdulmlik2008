@@ -1,25 +1,25 @@
-# إعداد لوحة التحكم (AG Studio)
+# AG Studio — الهيكل والنشر
 
-## 1) قاعدة البيانات (Supabase – مجاني)
-1. أنشئ مشروعاً على supabase.com.
-2. **SQL Editor** ← الصق محتوى `supabase/schema.sql` ← Run.
-3. **Authentication ▸ Sign In / Providers ▸ Email**: أوقف **Allow new users to sign up**.
-4. **Authentication ▸ Users ▸ Add user**: البريد `اسمك@ag-admin.app` + كلمة مرور قوية (16 حرفاً فأكثر)، وفعّل Auto Confirm.
-5. في SQL Editor شغّل (بدّل الاسم):
-   ```sql
-   insert into public.admin_users (user_id)
-   select id from auth.users where email = 'اسمك@ag-admin.app' on conflict do nothing;
-   ```
-6. **Project Settings ▸ API**: انسخ `Project URL` و `anon public key` إلى `config.js` (واكتب رابط موقعك في `SITE_URL`).
-   لا تضع مفتاح `service_role` في أي ملف أبداً.
+المستودع فيه موقعان منفصلان يشتركان في قاعدة Supabase واحدة:
 
-## 2) الدخول
-افتح `/admin` ← الاسم هو الجزء قبل `@` ورمز الدخول هو كلمة المرور.
+| المجلد | الوظيفة | ينشر على |
+|---|---|---|
+| `public-site/` | الموقع العام (عربي/إنجليزي) + نموذج الطلب | موقع Netlify الأول |
+| `admin-site/` | لوحة الإدارة (للأدمن فقط، noindex) | موقع Netlify الثاني |
+| `demo/` | عرض تجريبي بدون قاعدة بيانات (لا ينشر) | — |
+| `supabase/schema.sql` | بنية القاعدة والحماية (RLS) | يُشغَّل مرة واحدة في Supabase |
 
-## 3) النشر (Vercel)
-ارفع المجلد كما هو (لا يحتاج build). الإعدادات الأمنية في `vercel.json`.
+## النشر على Netlify (مرتين)
+Add new site ▸ Import from GitHub ▸ اختر المستودع، ثم:
+- موقع عام: **Base directory** = `public-site` ، Publish directory = `.` ، بلا build command.
+- لوحة الإدارة: **Base directory** = `admin-site` ، Publish directory = `.` ، بلا build command.
 
-## 4) نصائح أمان
-- فعّل MFA لحسابك في Supabase.
-- لا تشارك رابط `/admin`، ولا تعد استخدام كلمة المرور.
+بعد معرفة رابط الموقع العام ضعه في `SITE_URL` داخل `admin-site/config.js` (يُستخدم لرمز QR في الفاتورة).
+
+## قاعدة البيانات
+`config.js` في كل مجلد يحمل مفتاح anon فقط (عام بطبيعته). لا تضع `service_role` في أي ملف.
+الأدمن يدخل بالاسم + الرمز (البريد الداخلي `<name>@ag-admin.app`). التسجيل الجديد معطّل.
+
+## أمان
+- فعّل MFA لحساب Supabase، ولا تشارك رابط لوحة الإدارة.
 - طلبات واتساب تُضاف يدوياً من زر «طلب جديد» في تبويب الطلبيات.
