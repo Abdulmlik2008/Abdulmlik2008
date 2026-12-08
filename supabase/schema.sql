@@ -51,7 +51,7 @@ create table if not exists public.payments (
   id         uuid primary key default gen_random_uuid(),
   created_at timestamptz not null default now(),
   receipt_no bigint generated always as identity unique,
-  project_id uuid not null references public.projects (id) on delete cascade,
+  project_id uuid not null references public.projects (id) on delete restrict,   -- لا يُحذف مشروع له وصولات قبض
   phase      smallint not null check (phase between 1 and 3),
   amount     numeric(12, 2) not null check (amount > 0),
   method     text not null check (method in ('cash', 'transfer')),
@@ -82,6 +82,11 @@ create table if not exists public.invoices (
   project_id uuid references public.projects (id) on delete set null,
   data       jsonb not null
 );
+
+-- قاعدة قائمة قديمة؟ حوّل الحذف المتتالي إلى منع (آمن للتكرار)
+alter table public.payments drop constraint if exists payments_project_id_fkey;
+alter table public.payments add constraint payments_project_id_fkey
+  foreign key (project_id) references public.projects (id) on delete restrict;
 
 create index if not exists orders_created_idx   on public.orders (created_at desc);
 create index if not exists payments_project_idx on public.payments (project_id);

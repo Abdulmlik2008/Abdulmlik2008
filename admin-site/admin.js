@@ -68,6 +68,7 @@ function toast(msg, bad) {
 }
 function errText(e) {
   if (!e) return "حدث خطأ غير متوقع.";
+  if (/foreign key|23503/.test(e.message)) return "لا يمكن الحذف: السجل مرتبط بوصولات قبض.";
   if (/too_many_orders/.test(e.message)) return "طلبات كثيرة، حاول بعد قليل.";
   return e.message || "حدث خطأ غير متوقع.";
 }
@@ -328,7 +329,8 @@ function openProject(p, fromAccept) {
 
 async function deleteProject(p) {
   const n = paysOf(p.id).length;
-  if (!(await confirmBox(`حذف مشروع «${p.title}» نهائيًا؟${n ? ` سيُحذف معه ${n} وصل قبض.` : ""}`, "حذف", true))) return;
+  if (n) { toast(`لا يمكن حذف مشروع له ${n} وصل قبض. هذه سجلات مالية محمية.`, true); return; }
+  if (!(await confirmBox(`حذف مشروع «${p.title}» نهائيًا؟`, "حذف", true))) return;
   await act(async () => {
     await DB.remove("projects", p.id);
     S.projects = S.projects.filter((x) => x.id !== p.id);
@@ -788,6 +790,17 @@ async function forceLogout(note) {
   showLogin(note);
 }
 ["pointerdown", "keydown", "scroll", "touchstart"].forEach((ev) => addEventListener(ev, () => { lastActive = Date.now(); }, { passive: true }));
+/* نسخة احتياطية: تجلب كل الجداول من القاعدة وتنزّلها ملفًا واحدًا على جهازك */
+$("#export").addEventListener("click", () => act(async () => {
+  const T = ["orders", "projects", "payments", "expenses", "invoices"];
+  const rows = await Promise.all(T.map((t) => DB.select(t, "select=*&order=created_at.asc&limit=100000")));
+  const data = { app: "ag-studio", exported_at: new Date().toISOString() };
+  T.forEach((t, i) => { data[t] = rows[i]; });
+  const a = h("a", { href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" })), download: `ag-studio-backup-${todayStr()}.json` });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  toast(`تم تنزيل النسخة (${T.map((t, i) => rows[i].length).reduce((x, y) => x + y, 0)} سجل).`);
+}));
 $("#logout").addEventListener("click", () => forceLogout("تم تسجيل الخروج."));
 
 $("#login-form").addEventListener("submit", async (e) => {
