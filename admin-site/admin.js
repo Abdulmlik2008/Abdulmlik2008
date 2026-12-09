@@ -540,7 +540,7 @@ function sheetHead(title, no, date) {
   return h("div", { class: "sh-head" },
     h("div", { class: "sh-brand" }, h("img", { src: "assets/mark.png?v=9", alt: "" }),
       h("div", {}, h("b", { text: "AG Studio" }), h("span", { text: "Elgumati Studio" }),
-        h("div", { dir: "ltr", text: "0925092782 · agelgumatistudio2026@gmail.com" }))),
+        h("div", { dir: "ltr", text: "0935194585 · agelgumatistudio2026@gmail.com" }))),
     h("div", { class: "sh-meta" }, h("h2", { text: title }), no ? h("div", {}, "رقم: ", h("span", { class: "no", text: no })) : null, h("div", { text: "التاريخ: " + fmtDate(date) })));
 }
 const mny = (v, c) => moneyT(v, c);
@@ -573,7 +573,7 @@ function sheetClient(inv) {
         h("ul", {}, h("li", {}, h("b", { text: "موقعنا: " }), h("span", { text: siteUrl().replace(/^https?:\/\//, "").replace(/\/$/, "") || "—" })),
           h("li", {}, h("b", { text: "تيك توك: " }), h("span", { text: "@ag.studio72" })),
           h("li", {}, h("b", { text: "إنستغرام: " }), h("span", { text: "@ag_studio.2027" })),
-          h("li", {}, h("b", { text: "هاتف / واتساب: " }), h("span", { text: "0925092782" }))))),
+          h("li", {}, h("b", { text: "هاتف / واتساب: " }), h("span", { text: "0935194585" }))))),
     h("div", { class: "sh-thanks", text: "شكرًا لثقتكم بـ AG Studio — نكون معكم إلى آخر نقطة." }));
 }
 

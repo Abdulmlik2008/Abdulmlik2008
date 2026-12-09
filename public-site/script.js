@@ -1,7 +1,7 @@
 "use strict";
 
 // رقم واتساب بالصيغة الدولية (ليبيا +218) بدون + أو أصفار
-const WA_NUMBER = "218925092782";
+const WA_NUMBER = "218935194585";
 const waLink = (text) => `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
