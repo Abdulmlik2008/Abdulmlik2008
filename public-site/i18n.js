@@ -16,6 +16,8 @@ window.EN = {
   "hero.cta2": "Chat with us on WhatsApp",
   "logo.alt": "AG Studio logo — a shield with the letters A and G and a bar chart, with the text Elgumati Studio underneath",
 
+  "vid.kicker": "Get to know us",
+  "vid.h2": "Watch our intro video",
   "about.kicker": "About us",
   "about.h2": "AG Studio — your partner in digital growth",
   "about.p1": "<b>AG Studio</b> is a company specialized in building websites for stores of all kinds, in Libya and abroad. Every website we build is custom work for the client, designed to your request and your store's needs — no recycled templates, no off-the-shelf solutions.",

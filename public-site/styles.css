@@ -206,3 +206,8 @@ main { perspective: 2400px; }
   .js .reveal:not(.in), .js .head:not(.in) .w { opacity: 1; }
   .js .reveal.in, .js .head.in .w, .view.enter { animation: none !important; }
 }
+
+/* intro video */
+.promo { text-align: center; }
+.promo-frame { width: min(100%, 340px); margin: 1.2rem auto 0; border-radius: 22px; overflow: hidden; background: #0b2239; box-shadow: 0 18px 50px rgba(11,34,57,.25); }
+.promo-frame video { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; background: #0b2239; }
