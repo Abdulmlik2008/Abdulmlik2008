@@ -4,6 +4,10 @@
 (() => {
   const LIMITS = { cats: 12, items: 40, title: 80, cat: 60, name: 80, price: 12, desc: 160 };
 
+  /* مسار صورة الصنف داخل حاوية menu-images فقط: <uuid>/<اسم>.jpg — أي قيمة أخرى تُهمل */
+  const IMG = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[a-z0-9]{8,24}\.jpg$/;
+  const imgUrl = (p) => String((window.AG_CONFIG || {}).SUPABASE_URL || "").replace(/\/+$/, "") + "/storage/v1/object/public/menu-images/" + p;
+
   const el = (tag, cls, text) => {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -20,7 +24,8 @@
       items: (Array.isArray(c && c.items) ? c.items : []).slice(0, LIMITS.items).map((i) => ({
         name: str(i && i.name, LIMITS.name),
         price: str(i && i.price, LIMITS.price),
-        desc: str(i && i.desc, LIMITS.desc)
+        desc: str(i && i.desc, LIMITS.desc),
+        img: IMG.test(i && i.img) ? i.img : ""
       })).filter((i) => i.name)
     })).filter((c) => c.items.length);
   }
@@ -50,11 +55,18 @@
       const ul = el("ul", "mk-items");
       for (const i of c.items) {
         const li = el("li", "mk-item");
+        if (i.img) {
+          const im = el("img", "mk-img");
+          im.src = imgUrl(i.img); im.alt = i.name; im.loading = "lazy"; im.width = 72; im.height = 72;
+          li.classList.add("has-img"); li.append(im);
+        }
+        const body = el("div", "mk-body");
         const row = el("div", "mk-row");
         row.append(el("span", "mk-name", i.name), el("span", "mk-dots"));
         if (i.price) row.append(el("span", "mk-price", i.price + (cur ? " " + cur : "")));
-        li.append(row);
-        if (i.desc) li.append(el("p", "mk-desc", i.desc));
+        body.append(row);
+        if (i.desc) body.append(el("p", "mk-desc", i.desc));
+        li.append(body);
         ul.append(li);
       }
       sec.append(ul);
@@ -62,5 +74,5 @@
     }
   }
 
-  window.AGMenu = { LIMITS, clean, slugify, render, str };
+  window.AGMenu = { IMG, LIMITS, clean, slugify, render, str };
 })();

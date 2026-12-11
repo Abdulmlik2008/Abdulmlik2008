@@ -7,8 +7,8 @@
   const LS = "ag-menu-draft", LAST = "ag-menu-last";   /* LAST = معرّف قائمة الزبون (يعرفه هو فقط) */
   const SLUG = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
 
-  const blank = () => ({ title: "", lang: "ar", currency: "LYD", slug: "", slugEdited: false, name: "", phone: "",
-    data: [{ name: "", items: [{ name: "", price: "", desc: "" }] }] });
+  const blank = () => ({ id: crypto.randomUUID(), title: "", lang: "ar", currency: "LYD", slug: "", slugEdited: false, name: "", phone: "",
+    data: [{ name: "", items: [{ name: "", price: "", desc: "", img: "" }] }] });
   let st = blank();
   try { const s = JSON.parse(localStorage.getItem(LS) || "null"); if (s && Array.isArray(s.data)) st = Object.assign(blank(), s); } catch (_) { /* مسودة تالفة: نبدأ من جديد */ }
 
@@ -36,6 +36,37 @@
     i.addEventListener("input", () => { set(i.value); preview(); });
     return i;
   }
+  /* ضغط الصورة في المتصفح: أطول ضلع 640px، JPEG، أقل من ~120KB */
+  async function compress(file) {
+    if (!/^image\//.test(file.type)) throw new Error("الملف ليس صورة.");
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 640 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+    for (const q of [0.82, 0.7, 0.55, 0.4]) {
+      const b = await new Promise((r) => c.toBlob(r, "image/jpeg", q));
+      if (b && b.size <= 120000) return b;
+    }
+    throw new Error("الصورة كبيرة جدًا، اختر صورة أصغر.");
+  }
+  function imgBtn(it) {
+    const file = mk("input", { type: "file", accept: "image/*", hidden: "" });
+    const lbl = mk("button", { type: "button", class: "btn btn-ghost mk-imgbtn" }, it.img ? "تغيير الصورة" : "+ صورة");
+    lbl.addEventListener("click", () => file.click());
+    file.addEventListener("change", async () => {
+      const f = file.files && file.files[0]; file.value = "";
+      if (!f) return;
+      if (!window.AGDB || !window.AGDB.configured) return note("الخدمة غير مفعّلة بعد.");
+      lbl.disabled = true; lbl.textContent = "جارٍ الرفع…"; note("");
+      try { it.img = await window.AGDB.uploadMenuImage(st.id, await compress(f)); drawCats(); preview(); }
+      catch (e) { lbl.disabled = false; lbl.textContent = it.img ? "تغيير الصورة" : "+ صورة"; note("تعذّر رفع الصورة: " + e.message); }
+    });
+    const box = mk("div", { class: "mk-imgrow" }, lbl, file);
+    if (it.img) box.append(mk("button", { type: "button", class: "btn btn-ghost", onclick: () => { it.img = ""; drawCats(); preview(); } }, "حذف الصورة"));
+    return box;
+  }
   function drawCats() {
     const box = $("cats");
     box.replaceChildren();
@@ -46,7 +77,8 @@
           input(it.name, LIMITS.name, "اسم الصنف", (v) => { it.name = v; }, "n"),
           input(it.price, LIMITS.price, "السعر", (v) => { it.price = v; }, "p", "ltr"),
           mk("button", { type: "button", class: "x", "aria-label": "حذف الصنف", onclick: () => { c.items.splice(ii, 1); drawCats(); preview(); } }, "×"),
-          input(it.desc, LIMITS.desc, "وصف قصير (اختياري)", (v) => { it.desc = v; }, "d")));
+          input(it.desc, LIMITS.desc, "وصف قصير (اختياري)", (v) => { it.desc = v; }, "d"),
+          imgBtn(it)));
       });
       box.append(mk("fieldset", { class: "card" },
         mk("legend", {}, "فئة " + (ci + 1)),
@@ -55,7 +87,7 @@
         mk("div", { class: "mk-btns" },
           mk("button", { type: "button", class: "btn btn-ghost", onclick: () => {
             if (c.items.length >= LIMITS.items) return note("الحد الأقصى " + LIMITS.items + " صنفًا في الفئة.");
-            c.items.push({ name: "", price: "", desc: "" }); drawCats();
+            c.items.push({ name: "", price: "", desc: "", img: "" }); drawCats();
           } }, "+ صنف"),
           st.data.length > 1 ? mk("button", { type: "button", class: "btn btn-ghost", onclick: () => { st.data.splice(ci, 1); drawCats(); preview(); } }, "حذف الفئة") : "")));
     });
@@ -82,7 +114,7 @@
     $("f-phone").addEventListener("input", (e) => { st.phone = e.target.value; save(); });
     $("add-cat").addEventListener("click", () => {
       if (st.data.length >= LIMITS.cats) return note("الحد الأقصى " + LIMITS.cats + " فئة.");
-      st.data.push({ name: "", items: [{ name: "", price: "", desc: "" }] }); drawCats();
+      st.data.push({ name: "", items: [{ name: "", price: "", desc: "", img: "" }] }); drawCats();
     });
     $("price-line").textContent = "رسوم النشر: " + price() + " (دفعة واحدة بالتحويل المصرفي)"; $("price-line").hidden = false;
   }
@@ -144,7 +176,7 @@
     if (!data.length) return note("أضف صنفًا واحدًا على الأقل (الاسم مطلوب).");
     if (!SLUG.test(st.slug)) return note("الرابط: 3 إلى 40 حرفًا إنجليزيًا صغيرًا أو أرقامًا أو شرطة.");
 
-    const id = crypto.randomUUID();
+    const id = st.id;
     $("submit").disabled = true;
     try {
       await window.AGDB.createMenuDraft({ id, slug: st.slug, title, customer_name: name, phone,
