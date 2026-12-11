@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="styles.css?v=9">
 <link rel="stylesheet" href="admin.css?v=14">
 <link rel="stylesheet" href="menu.css?v=5">
+<link rel="stylesheet" href="office.css?v=1">
 </head>
 <body class="admin">
 <div class="bg" aria-hidden="true"></div>
@@ -58,6 +59,9 @@
     </button>
     <nav class="tabs" aria-label="أقسام لوحة الإدارة">
       <a href="#orders" data-view="orders">الطلبيات<b class="badge" id="badge-orders" hidden>0</b></a>
+      <a href="#office" data-view="office">المكتب</a>
+      <a href="#tasks" data-view="tasks">المهام<b class="badge" id="badge-tasks" hidden>0</b></a>
+      <a href="#reports" data-view="reports">التقارير</a>
       <a href="#transfers" data-view="transfers">التحويلات<b class="badge" id="badge-transfers" hidden>0</b></a>
       <a href="#projects" data-view="projects">تحت التنفيذ</a>
       <a href="#receipts" data-view="receipts">وصلات القبض</a>
@@ -68,6 +72,9 @@
 
   <main id="main" tabindex="-1">
     <section class="view" id="view-orders" data-view="orders" hidden></section>
+    <section class="view" id="view-office" data-view="office" hidden></section>
+    <section class="view" id="view-tasks" data-view="tasks" hidden></section>
+    <section class="view" id="view-reports" data-view="reports" hidden></section>
     <section class="view" id="view-transfers" data-view="transfers" hidden></section>
     <section class="view" id="view-projects" data-view="projects" hidden></section>
     <section class="view" id="view-receipts" data-view="receipts" hidden></section>
@@ -83,10 +90,14 @@
 <div id="print-root" aria-hidden="true"></div>
 
 <script src="config.js?v=10"></script>
-<script src="supabase-lite.js?v=12"></script>
+<script src="supabase-lite.js?v=13"></script>
 <script src="vendor/qrcode.js?v=9"></script>
 <script src="menu-render.js?v=3"></script>
 <script src="menu-invoice.js?v=1"></script>
-<script src="admin.js?v=13"></script>
+<script src="office-data.js?v=1"></script>
+<script src="reports.js?v=1"></script>
+<script src="tasks.js?v=1"></script>
+<script src="office.js?v=1"></script>
+<script src="admin.js?v=14"></script>
 </body>
 </html>

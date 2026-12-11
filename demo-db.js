@@ -8,7 +8,13 @@
   let seq = 0;
   const id = () => "00000000-0000-4000-8000-" + String(++seq).padStart(12, "0");
 
-  const db = { orders: [], projects: [], payments: [], expenses: [], invoices: [], menus: [] };
+  const db = { orders: [], projects: [], payments: [], expenses: [], invoices: [], menus: [],
+    employees: [], tasks: [], task_updates: [], task_items: [], task_findings: [], reference_files: [] };
+  /* الأدوار السبعة فقط (إعدادات لا بيانات أشخاص)، كما تزرعها الميجريشن؛ بلا مهام ولا أسماء */
+  [["owner", "المالك / المدير"], ["web", "تطوير وإدارة المواقع"], ["cyber", "الأمن السيبراني"], ["ops", "العمليات والإدارة"],
+   ["price_lists", "قوائم الأسعار"], ["hr", "الموارد البشرية"], ["students", "مشاريع الطلاب"]].forEach(([k, t]) =>
+    db.employees.push({ id: "00000000-0000-4000-9000-" + String(db.employees.length + 1).padStart(12, "0"), created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(), role_key: k, title: t, name: "", summary: "", duties: "", policy: "" }));
   let rcpt = 0, inv = 0;
 
   const order = (o) => { const r = Object.assign({ id: id(), details: "", source: "site", status: "new", created_at: ago(0) }, o); db.orders.push(r); return r; };
@@ -53,6 +59,12 @@
   const mkInv = (kind, p, d) => { db.invoices.push({ id: id(), number: "AG-" + String(new Date().getFullYear()).slice(2) + "-" + String(++inv).padStart(4, "0"), kind, project_id: p.id, data: {}, created_at: ago(d) }); };
 
   const clone = (o) => JSON.parse(JSON.stringify(o));
+  const titleOf = (eid) => { const e = db.employees.find((x) => x.id === eid); return e ? e.title : ""; };
+  const log = (task_id, kind, from_value, to_value) => db.task_updates.unshift({ id: id(), created_at: new Date().toISOString(), task_id, for_employee_id: null, kind, from_value: String(from_value || ""), to_value: String(to_value || ""), note: "" });
+  const gate = (t) => {
+    const e = db.employees.find((x) => x.id === t.employee_id);
+    if (e && e.role_key === "cyber" && ["in_progress", "in_review", "completed"].includes(t.status) && (!t.auth_confirmed_at || !String(t.auth_scope).trim())) throw new Error("authorization_required");
+  };
   const wait = () => new Promise((r) => setTimeout(r, 120));
   let authed = false;
   const TABLES = Object.keys(db);
@@ -70,9 +82,13 @@
     },
     async signOut() { authed = false; },
     async isAdmin() { await wait(); return authed; },
-    async select(table) {
+    async select(table, query) {
       must(); await wait();
-      return clone(db[table]).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+      if (!db[table]) throw Object.assign(new Error("relation not found"), { status: 404 });
+      let rows = clone(db[table]);
+      /* دعم مرشّحات col=eq.value البسيطة فقط */
+      String(query || "").split("&").forEach((p) => { const m = /^([a-z_]+)=eq\.(.+)$/.exec(p); if (m) rows = rows.filter((r) => String(r[m[1]]) === m[2]); });
+      return rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
     },
     async insert(table, row) {
       must(); await wait();
@@ -80,16 +96,54 @@
       if (table === "payments") { r.receipt_no = ++rcpt; r.note = r.note || ""; }
       if (table === "invoices") r.number = "AG-" + String(new Date().getFullYear()).slice(2) + "-" + String(++inv).padStart(4, "0");
       if (table === "projects") Object.assign(r, { stage: 1, currency: "LYD", notes: "", client_phone: "", price: null, delivered_at: null }, row);
+      if (table === "tasks") {
+        Object.assign(r, { description: "", order_id: null, project_id: null, employee_id: null, due_date: null, priority: "medium", status: "new", waiting_for: "",
+          review_note: "", reply_draft: "", completed_at: null, auth_confirmed_at: null, auth_scope: "", auth_note: "", updated_at: r.created_at }, row);
+        gate(r);
+      }
+      if (table === "task_items") Object.assign(r, { url: "", storage_path: "", file_name: "", mime: "", size_bytes: null, due_date: null, done: false, note: "" }, row);
+      if (table === "task_findings") Object.assign(r, { description: "", recommendation: "", severity: "medium", remediation: "open", updated_at: r.created_at }, row);
+      if (table === "task_updates") Object.assign(r, { for_employee_id: null, from_value: "", to_value: "", note: "" }, row);
+      if (table === "reference_files") Object.assign(r, { description: "", kind: "other", role_keys: [], customer_data: false, file_name: "", mime: "", size_bytes: null }, row);
       db[table].unshift(r);
+      if (table === "tasks") log(r.id, "created", "", r.title);
       return clone(r);
     },
     async update(table, rid, patch) {
       must(); await wait();
       const r = db[table].find((x) => x.id === rid);
       if (!r) throw new Error("لم يتم التعديل (لا صلاحية أو السجل غير موجود).");
+      const before = Object.assign({}, r);
       Object.assign(r, patch);
+      if (table === "tasks") {
+        try { gate(r); } catch (e) { Object.assign(r, before); throw e; }
+        r.updated_at = new Date().toISOString();
+        r.completed_at = r.status === "completed" ? (before.completed_at || r.updated_at) : null;
+        ["status", "priority", "title"].forEach((k) => { if (before[k] !== r[k]) log(r.id, k, before[k], r[k]); });
+        if (before.due_date !== r.due_date) log(r.id, "due", before.due_date || "", r.due_date || "");
+        if (before.employee_id !== r.employee_id) log(r.id, "assignee", titleOf(before.employee_id), titleOf(r.employee_id));
+      }
       return clone(r);
     },
+    /* نسخة مبسّطة من دوال قاعدة البيانات: السجل التلقائي + بوابة تفويض الأمن السيبراني + مراجعة المالك */
+    async rpc(fn, a) {
+      must(); await wait();
+      if (fn !== "review_task") throw new Error("دالة غير معروفة");
+      const t = db.tasks.find((x) => x.id === a.p_id);
+      if (!t) throw new Error("not_found");
+      if (t.status !== "in_review") throw new Error("not_in_review");
+      const n = String(a.p_note || "").trim();
+      if (a.p_decision === "revise" && !n) throw new Error("note_required");
+      const before = t.status;
+      t.status = a.p_decision === "approve" ? "completed" : "in_progress"; t.review_note = n;
+      t.completed_at = t.status === "completed" ? new Date().toISOString() : null; t.updated_at = new Date().toISOString();
+      log(t.id, "status", before, t.status);
+      db.task_updates.unshift({ id: id(), created_at: new Date().toISOString(), task_id: t.id, for_employee_id: null, kind: "review", from_value: "", to_value: a.p_decision, note: n });
+      return { ok: true, status: t.status };
+    },
+    async uploadStaffFile() { throw new Error("رفع الملفات غير متاح في العرض التجريبي."); },
+    async signStaffFile() { throw new Error("تنزيل الملفات غير متاح في العرض التجريبي."); },
+    async removeStaffFile() { /* لا شيء */ },
     async remove(table, rid) {
       must(); await wait();
       db[table] = db[table].filter((x) => x.id !== rid);
