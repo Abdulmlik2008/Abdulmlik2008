@@ -7,6 +7,10 @@ window.AG_CONFIG = {
   SITE_URL: "",
   /* الدفع بالتحويل المصرفي: هذه البيانات تظهر للزبون عمدًا في صفحة الدفع */
   BANK: { account: "2014063528", iban: "LY58006003000002014063528", holder: "abdalmaleik alqmaati" },
-  MENU_PRICE: 100,
+  MENU_PRICE: 100,            /* الأساس: حتى 10 فئات × 10 أصناف */
+  MENU_BASE_CATS: 10, MENU_BASE_ITEMS: 10,
+  MENU_EXTRA_ITEMS_FEE: 5,    /* كل +5 أصناف في الفئة الواحدة */
+  MENU_EXTRA_ITEMS_BLOCK: 5,
+  MENU_EXTRA_CAT_FEE: 10,     /* كل فئة فوق العشر */
   MENU_CURRENCY: "د.ل"
 };

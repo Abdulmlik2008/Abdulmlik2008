@@ -162,10 +162,14 @@
       return api("/rest/v1/rpc/menu_status", { method: "POST", body: { p_id: id } });
     },
     uploadMenuImage,
+    /* للزبون: قوائمه المدفوعة حسب رقم هاتفه، وقائمة كاملة بمعرّفها، وفاتورته */
+    async findMyMenus(phone) { return api("/rest/v1/rpc/find_my_menus", { method: "POST", body: { p_phone: String(phone).slice(0, 25) } }); },
+    async getMyMenu(id) { checkId(id); return api("/rest/v1/rpc/get_my_menu", { method: "POST", body: { p_id: id } }); },
+    async menuInvoice(id) { checkId(id); return api("/rest/v1/rpc/menu_invoice", { method: "POST", body: { p_id: id } }); },
     /* للعامة: قراءة قائمة مدفوعة بالرابط المختصر. يعيد null إن لم توجد */
     async getMenu(slug) {
       if (!SLUG.test(String(slug))) return null;
-      const r = await api(`/rest/v1/menus?slug=eq.${slug}&select=slug,title,lang,currency,data&limit=1`);
+      const r = await api(`/rest/v1/menus?slug=eq.${slug}&select=slug,title,lang,currency,data,theme,logo&limit=1`);
       return (r && r[0]) || null;
     }
   };

@@ -33,9 +33,11 @@
 
 /* القائمة نفسها */
 .mk-card { background: #fff; border-radius: 22px; padding: 1.6rem 1.4rem; box-shadow: var(--edge); }
-.mk-title { text-align: center; margin-bottom: 1rem; color: var(--navy); }
+.mk-head { display: flex; align-items: center; justify-content: center; gap: .8rem; margin-bottom: 1rem; }
+.mk-logo { width: 64px; height: 64px; object-fit: contain; border-radius: 14px; background: #fff; }
+.mk-title { text-align: center; margin: 0; color: var(--mk-accent, var(--navy)); }
 .mk-cat { margin-top: 1.4rem; }
-.mk-cat-h { color: var(--blue); border-bottom: 2px solid var(--line); padding-bottom: .2rem; }
+.mk-cat-h { color: var(--mk-accent, var(--blue)); border-bottom: 2px solid var(--line); padding-bottom: .2rem; }
 .mk-items { list-style: none; margin: 0; padding: 0; }
 .mk-item { padding: .35rem 0; }
 .mk-item.has-img { display: flex; gap: .8rem; align-items: center; }
@@ -43,7 +45,7 @@
 .mk-img { width: 72px; height: 72px; object-fit: cover; border-radius: 12px; flex: none; background: var(--card); }
 .mk-row { display: flex; align-items: baseline; gap: .5rem; font-weight: 700; }
 .mk-dots { flex: 1; border-bottom: 2px dotted var(--line); transform: translateY(-.25em); }
-.mk-price { color: var(--blue); font-weight: 900; white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
+.mk-price { color: var(--mk-accent, var(--blue)); font-weight: 900; white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
 .mk-desc { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.6; }
 .mk-empty, .mk-state { text-align: center; color: var(--muted); }
 .mk-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1.2rem; margin-top: 1.5rem; padding: 1.2rem; border-radius: 18px; background: var(--card); box-shadow: var(--edge); }
@@ -64,3 +66,16 @@
 .mk-bank dt { color: var(--muted); font-weight: 700; }
 .mk-bank dd { margin: 0; font-weight: 900; color: var(--navy); word-break: break-all; }
 @media (max-width: 560px) { .mk-bank { grid-template-columns: 1fr auto; } .mk-bank dt { grid-column: 1 / -1; margin-top: .4rem; } }
+
+/* منتقي اللون والشعار */
+.mk-color { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; }
+.mk-color input[type=color] { width: 3.2rem; height: 2.6rem; padding: .15rem; cursor: pointer; }
+.mk-logo-row { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; }
+.mk-logo-prev { width: 48px; height: 48px; object-fit: contain; border-radius: 10px; background: #fff; border: 1px solid var(--line); }
+.mk-total { font-weight: 900; color: var(--navy); font-size: 1.05rem; }
+.mk-start { display: grid; gap: .8rem; margin: 1rem 0; }
+.mk-mine { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: .5rem; }
+.mk-mine li { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; padding: .6rem .8rem; border-radius: 12px; background: #fff; border: 1px solid var(--line); }
+.mk-qr-box { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 1rem; }
+.mk-qr-box img.qr { width: 176px; height: 176px; image-rendering: pixelated; background: #fff; border-radius: 12px; }
+.mk-form .lbl { display: block; margin-bottom: .25rem; color: var(--muted); font-weight: 700; font-size: .95rem; }
