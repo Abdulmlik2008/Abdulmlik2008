@@ -5,7 +5,7 @@
   const X = window.AGX;
   const C = () => X.ctx;
 
-  X.empLabel = (e) => (!e ? "غير مُسنَدة" : e.name ? `${e.title} (${e.name})` : e.title);
+  X.empLabel = (e) => (!e ? "غير مُسنَدة" : `${X.empNo(e.role_key)} · ${e.name ? `${e.title} (${e.name})` : e.title}`);
 
   /* ───────────── حساب التقرير (دالة نقية قابلة للاختبار) ───────────── */
   X.buildReport = (tasks, employees, from, to, today) => {
