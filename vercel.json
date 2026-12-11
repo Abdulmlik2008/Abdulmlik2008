@@ -51,5 +51,11 @@
       ]
     }
   ],
-  "cleanUrls": true
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/m/:slug",
+      "destination": "/menu.html"
+    }
+  ]
 }
