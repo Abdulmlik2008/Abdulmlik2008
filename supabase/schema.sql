@@ -250,3 +250,19 @@ on conflict (id) do update set public=true, file_size_limit=150000, allowed_mime
 drop policy if exists "visitor can upload menu image" on storage.objects;
 create policy "visitor can upload menu image" on storage.objects for insert to anon
   with check (bucket_id = 'menu-images' and name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[a-z0-9]{8,24}\.jpg$');
+
+-- حدّ رفع الصور: 12 صورة لكل قائمة و200 صورة في الساعة للموقع كله (يمنع إغراق التخزين)
+create or replace function public.menu_image_quota_ok(p_name text)
+returns boolean language sql security definer set search_path = public, storage stable as $$
+  select
+    (select count(*) from storage.objects where bucket_id = 'menu-images' and name like split_part(p_name, '/', 1) || '/%') < 12
+    and (select count(*) from storage.objects where bucket_id = 'menu-images' and created_at > now() - interval '1 hour') < 200;
+$$;
+revoke all on function public.menu_image_quota_ok(text) from public;
+grant execute on function public.menu_image_quota_ok(text) to anon;
+
+drop policy if exists "visitor can upload menu image" on storage.objects;
+create policy "visitor can upload menu image" on storage.objects for insert to anon
+  with check (bucket_id = 'menu-images'
+    and name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[a-z0-9]{8,24}\.jpg$'
+    and public.menu_image_quota_ok(name));
