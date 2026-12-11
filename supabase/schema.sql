@@ -241,3 +241,12 @@ create policy "public can read paid" on public.menus for select to anon
 --  select id from auth.users where email = 'اسمك@ag-admin.app'
 --  on conflict do nothing;
 -- ═══════════════════════════════════════════════════════════════
+
+-- 8) صور أصناف القوائم (حاوية عامة للقراءة، رفع الزائر مقيّد بالمسار والحجم والنوع)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('menu-images','menu-images', true, 150000, array['image/jpeg'])
+on conflict (id) do update set public=true, file_size_limit=150000, allowed_mime_types=array['image/jpeg'];
+
+drop policy if exists "visitor can upload menu image" on storage.objects;
+create policy "visitor can upload menu image" on storage.objects for insert to anon
+  with check (bucket_id = 'menu-images' and name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[a-z0-9]{8,24}\.jpg$');

@@ -93,6 +93,21 @@
   const checkTable = (t) => { if (!TABLES.has(t)) throw new Error("جدول غير معروف"); };
   const checkId = (id) => { if (!ID.test(String(id))) throw new Error("معرّف غير صالح"); };
 
+  /* رفع صورة صنف (JPEG مضغوطة) إلى حاوية menu-images؛ يعيد المسار الذي يُخزَّن داخل القائمة */
+  async function uploadMenuImage(menuUuid, blob) {
+    if (!configured) throw new Error("not configured");
+    if (!ID.test(menuUuid)) throw new Error("bad id");
+    const rnd = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => (b % 36).toString(36)).join("");
+    const path = menuUuid + "/" + rnd + ".jpg";
+    const r = await fetch(base + "/storage/v1/object/menu-images/" + path, {
+      method: "POST",
+      headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "image/jpeg", "x-upsert": "false" },
+      body: blob
+    });
+    if (!r.ok) throw Object.assign(new Error("upload " + r.status), { status: r.status });
+    return path;
+  }
+
   window.AGDB = {
     configured,
     hasSession: () => !!session,
@@ -146,6 +161,7 @@
       checkId(id);
       return api("/rest/v1/rpc/menu_status", { method: "POST", body: { p_id: id } });
     },
+    uploadMenuImage,
     /* للعامة: قراءة قائمة مدفوعة بالرابط المختصر. يعيد null إن لم توجد */
     async getMenu(slug) {
       if (!SLUG.test(String(slug))) return null;

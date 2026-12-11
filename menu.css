@@ -22,7 +22,9 @@
 
 .mk-items-edit { display: grid; gap: .6rem; margin: .8rem 0; }
 .mk-item-edit { display: grid; grid-template-columns: 1fr 6.5rem 2.2rem; gap: .4rem; padding-bottom: .6rem; border-bottom: 1px dashed var(--line); }
-.mk-item-edit .d { grid-column: 1 / -1; }
+.mk-item-edit .d, .mk-imgrow { grid-column: 1 / -1; }
+.mk-imgrow { display: flex; gap: .5rem; flex-wrap: wrap; }
+.mk-imgbtn { font-size: .85rem; }
 .mk-item-edit .x { border: 0; border-radius: 10px; background: color-mix(in srgb, #c0392b 12%, #fff); color: #a93226; font: 900 1.2rem var(--font); cursor: pointer; }
 .mk-btns { display: flex; flex-wrap: wrap; gap: .6rem; }
 .mk-pay { margin-top: 1.2rem; }
@@ -36,6 +38,9 @@
 .mk-cat-h { color: var(--blue); border-bottom: 2px solid var(--line); padding-bottom: .2rem; }
 .mk-items { list-style: none; margin: 0; padding: 0; }
 .mk-item { padding: .35rem 0; }
+.mk-item.has-img { display: flex; gap: .8rem; align-items: center; }
+.mk-item .mk-body { flex: 1; min-width: 0; }
+.mk-img { width: 72px; height: 72px; object-fit: cover; border-radius: 12px; flex: none; background: var(--card); }
 .mk-row { display: flex; align-items: baseline; gap: .5rem; font-weight: 700; }
 .mk-dots { flex: 1; border-bottom: 2px dotted var(--line); transform: translateY(-.25em); }
 .mk-price { color: var(--blue); font-weight: 900; white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
