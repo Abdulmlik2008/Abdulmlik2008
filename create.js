@@ -4,10 +4,10 @@
   const { LIMITS, clean, slugify, render, str } = window.AGMenu;
   const cfg = window.AG_CONFIG || {};
   const $ = (id) => document.getElementById(id);
-  const LS = "ag-menu-draft", LAST = "ag-menu-last";
+  const LS = "ag-menu-draft", LAST = "ag-menu-last";   /* LAST = معرّف قائمة الزبون (يعرفه هو فقط) */
   const SLUG = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
 
-  const blank = () => ({ title: "", lang: "ar", currency: "LYD", slug: "", slugEdited: false, contact: "",
+  const blank = () => ({ title: "", lang: "ar", currency: "LYD", slug: "", slugEdited: false, name: "", phone: "",
     data: [{ name: "", items: [{ name: "", price: "", desc: "" }] }] });
   let st = blank();
   try { const s = JSON.parse(localStorage.getItem(LS) || "null"); if (s && Array.isArray(s.data)) st = Object.assign(blank(), s); } catch (_) { /* مسودة تالفة: نبدأ من جديد */ }
@@ -65,7 +65,7 @@
   function bindInfo() {
     $("f-origin").textContent = location.host;
     $("f-title").value = st.title; $("f-lang").value = st.lang; $("f-cur").value = st.currency;
-    $("f-slug").value = st.slug; $("f-contact").value = st.contact;
+    $("f-slug").value = st.slug; $("f-name").value = st.name; $("f-phone").value = st.phone;
     $("f-title").addEventListener("input", (e) => {
       st.title = e.target.value;
       if (!st.slugEdited) { st.slug = slugify(st.title); $("f-slug").value = st.slug; }
@@ -78,30 +78,76 @@
       st.slug = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "");
       e.target.value = st.slug; save();
     });
-    $("f-contact").addEventListener("input", (e) => { st.contact = e.target.value; save(); });
+    $("f-name").addEventListener("input", (e) => { st.name = e.target.value; save(); });
+    $("f-phone").addEventListener("input", (e) => { st.phone = e.target.value; save(); });
     $("add-cat").addEventListener("click", () => {
       if (st.data.length >= LIMITS.cats) return note("الحد الأقصى " + LIMITS.cats + " فئة.");
       st.data.push({ name: "", items: [{ name: "", price: "", desc: "" }] }); drawCats();
     });
-    if (cfg.MENU_PRICE_LABEL) { $("price-line").textContent = "رسوم النشر: " + cfg.MENU_PRICE_LABEL + " (دفعة واحدة)"; $("price-line").hidden = false; }
+    $("price-line").textContent = "رسوم النشر: " + price() + " (دفعة واحدة بالتحويل المصرفي)"; $("price-line").hidden = false;
   }
 
-  /* ───── الإرسال: مسودة ثم الدفع ───── */
+  /* ───── الإرسال: نحفظ مسودة ببيانات الزبون ثم نعرض صفحة التحويل ───── */
+  const price = () => cfg.MENU_PRICE + " " + (cfg.MENU_CURRENCY || "");
+  const show = (name) => { for (const id of ["pay", "wait"]) $(id).hidden = id !== name; $("form").hidden = !!name; document.querySelector(".mk-preview").hidden = !!name; };
+  let menuId = "", menuSlug = "", pollT = null;
+
+  function showPay(msg) {
+    const b = cfg.BANK || {};
+    $("pay-amt").textContent = price();
+    $("b-acc").textContent = b.account || ""; $("b-iban").textContent = b.iban || ""; $("b-holder").textContent = b.holder || "";
+    $("pay-note").textContent = msg || "";
+    show("pay");
+  }
+  function showWait(kind, claims) {
+    $("done-link").hidden = true; $("btn-retry").hidden = true;
+    if (kind === "paid") {
+      $("wait-h").textContent = "تمت الموافقة، قائمتك جاهزة";
+      $("wait-msg").textContent = "رابط قائمتك ورمز QR جاهزان للطباعة.";
+      $("done-link").href = "/m/" + menuSlug; $("done-link").hidden = false;
+      try { localStorage.removeItem(LS); } catch (_) { /* تجاهل */ }
+    } else if (kind === "rejected") {
+      $("wait-h").textContent = "لم نجد الحوالة بعد";
+      $("wait-msg").textContent = claims >= 2
+        ? "سنتصل بك على رقم هاتفك لنتفاهم معك. وإن كنت قد حوّلت فعلًا فانتظر اتصالنا."
+        : "تأكد من التحويل إلى الحساب الصحيح ثم اضغط «عاود التحويل».";
+      $("btn-retry").hidden = false;
+    } else {
+      $("wait-h").textContent = "بانتظار التأكد من الحوالة";
+      $("wait-msg").textContent = "نراجع الحوالة الآن. ابقَ في هذه الصفحة وستظهر قائمتك فور الموافقة.";
+    }
+    show("wait");
+  }
+
+  async function poll() {
+    clearTimeout(pollT);
+    try {
+      const r = await window.AGDB.menuStatus(menuId);
+      if (r.slug) menuSlug = r.slug;
+      if (r.status === "paid") return showWait("paid");
+      if (r.status === "rejected") return showWait("rejected", r.claims);
+      if (r.status === "pending") showWait("pending");
+    } catch (_) { /* نعيد المحاولة */ }
+    pollT = setTimeout(poll, 4000);
+  }
+
   async function submit(e) {
     e.preventDefault();
     note("");
     if (!window.AGDB || !window.AGDB.configured) return note("الخدمة غير مفعّلة بعد.");
-    if (!cfg.CHECKOUT_URL) return note("الدفع الإلكتروني غير مفعّل بعد. تواصل معنا لإنشاء قائمتك.");
     const data = clean(st.data);
     const title = str(st.title, LIMITS.title);
-    if (!title) return note("اكتب اسم المحل.");
+    const name = str(st.name, 80), phone = str(st.phone, 25);
+    if (!title) return note("اكتب اسم المطعم أو المقهى.");
+    if (!name) return note("اكتب اسمك.");
+    if (phone.replace(/\D/g, "").length < 7) return note("اكتب رقم هاتف صحيح.");
     if (!data.length) return note("أضف صنفًا واحدًا على الأقل (الاسم مطلوب).");
     if (!SLUG.test(st.slug)) return note("الرابط: 3 إلى 40 حرفًا إنجليزيًا صغيرًا أو أرقامًا أو شرطة.");
 
     const id = crypto.randomUUID();
     $("submit").disabled = true;
     try {
-      await window.AGDB.createMenuDraft({ id, slug: st.slug, title, contact: str(st.contact, 120),
+      await window.AGDB.createMenuDraft({ id, slug: st.slug, title, customer_name: name, phone,
         lang: st.lang, currency: str(st.currency, 6), data });
     } catch (err) {
       $("submit").disabled = false;
@@ -109,38 +155,47 @@
       if (/too_many_menus/.test(err.message)) return note("طلبات كثيرة الآن، حاول بعد دقيقة.");
       return note("تعذّر الحفظ: " + err.message);
     }
-    try { localStorage.setItem(LAST, st.slug); } catch (_) { /* لا يؤثر على الدفع */ }
-    let url;
-    try {
-      url = new URL(cfg.CHECKOUT_URL);
-      if (url.protocol !== "https:") throw new Error("https");
-    } catch (_) { $("submit").disabled = false; return note("رابط الدفع غير صحيح في الإعدادات."); }
-    url.searchParams.set("checkout[custom][menu_id]", id);
-    if (/@/.test(st.contact)) url.searchParams.set("checkout[email]", st.contact.trim());
-    location.assign(url.toString());
+    $("submit").disabled = false;
+    menuId = id; menuSlug = st.slug;
+    try { localStorage.setItem(LAST, id); } catch (_) { /* لا يؤثر على الدفع */ }
+    showPay();
   }
 
-  /* ───── بعد الرجوع من الدفع: ننتظر تأكيد الـ Webhook ثم نعرض الرابط ───── */
-  async function afterPayment() {
-    let slug = "";
-    try { slug = localStorage.getItem(LAST) || ""; } catch (_) { /* تجاهل */ }
-    $("done").hidden = false;
-    if (!SLUG.test(slug) || !window.AGDB || !window.AGDB.configured) { $("done-msg").textContent = "إن اكتمل الدفع ستصلك قائمتك على رابطها خلال دقائق."; return; }
-    for (let i = 0; i < 40; i++) {
-      try {
-        if (await window.AGDB.getMenu(slug)) {
-          $("done-msg").textContent = "تم النشر! رابط قائمتك جاهز، وفيه رمز QR للطباعة.";
-          $("done-link").href = "/m/" + slug; $("done-link").hidden = false;
-          try { localStorage.removeItem(LS); } catch (_) { /* تجاهل */ }
-          return;
-        }
-      } catch (_) { /* نعيد المحاولة */ }
-      await new Promise((r) => setTimeout(r, 3000));
-    }
-    $("done-msg").textContent = "لم يصلنا تأكيد الدفع بعد. إن كنت قد دفعت فلا تقلق، ستظهر قائمتك على رابطها فور التأكيد.";
+  async function claim() {
+    $("btn-done").disabled = true;
+    try {
+      const r = await window.AGDB.claimTransfer(menuId);
+      if (!r.ok) { showPay(r.error === "too_fast" ? "انتظر لحظات ثم اضغط مرة أخرى." : "تعذّر الإرسال، حاول مرة أخرى."); return; }
+      showWait(r.status === "paid" ? "paid" : "pending", r.claims);
+      poll();
+    } catch (_) {
+      showPay("تعذّر الاتصال بالخادم، حاول مرة أخرى.");
+    } finally { $("btn-done").disabled = false; }
+  }
+
+  document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); b.textContent = "تم النسخ"; setTimeout(() => { b.textContent = "نسخ"; }, 1500); } catch (_) { /* النسخ غير متاح */ }
+  }));
+  $("btn-done").addEventListener("click", claim);
+  $("btn-retry").addEventListener("click", () => { clearTimeout(pollT); showPay("حوّل المبلغ ثم اضغط «تم التحويل»."); });
+
+  /* ───── استئناف زبون عاد للصفحة (يتذكر قائمته على نفس الجهاز) ───── */
+  async function resume() {
+    let id = "";
+    try { id = localStorage.getItem(LAST) || ""; } catch (_) { /* تجاهل */ }
+    if (!/^[0-9a-f-]{36}$/i.test(id) || !window.AGDB || !window.AGDB.configured) return;
+    try {
+      const r = await window.AGDB.menuStatus(id);
+      if (!r || r.status === "none") return;
+      menuId = id; menuSlug = r.slug || "";
+      if (r.status === "draft") showPay();
+      else if (r.status === "paid") showWait("paid");
+      else if (r.status === "rejected") showWait("rejected", r.claims);
+      else { showWait("pending"); poll(); }
+    } catch (_) { /* نترك النموذج ظاهرًا */ }
   }
 
   bindInfo(); drawCats(); preview();
   $("form").addEventListener("submit", submit);
-  if (new URLSearchParams(location.search).get("paid") === "1") afterPayment();
+  resume();
 })();

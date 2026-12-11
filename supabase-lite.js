@@ -132,9 +132,19 @@
     async placeOrder(row) {
       await api("/rest/v1/orders", { method: "POST", body: row, prefer: "return=minimal" });
     },
-    /* للزائر: إنشاء مسودة قائمة (لا تظهر للعامة قبل تأكيد الدفع) */
+    /* للزائر: إنشاء مسودة قائمة (لا تظهر للعامة قبل موافقة المشرف على الحوالة) */
     async createMenuDraft(row) {
       await api("/rest/v1/menus", { method: "POST", body: row, prefer: "return=minimal" });
+    },
+    /* للزبون: ضغط «تم التحويل» (القائمة تصير pending وتصل المشرف). id = معرّف قائمته */
+    async claimTransfer(id) {
+      checkId(id);
+      return api("/rest/v1/rpc/claim_transfer", { method: "POST", body: { p_id: id } });
+    },
+    /* للزبون: حالة قائمته (draft | pending | paid | rejected) وعدد محاولاته */
+    async menuStatus(id) {
+      checkId(id);
+      return api("/rest/v1/rpc/menu_status", { method: "POST", body: { p_id: id } });
     },
     /* للعامة: قراءة قائمة مدفوعة بالرابط المختصر. يعيد null إن لم توجد */
     async getMenu(slug) {

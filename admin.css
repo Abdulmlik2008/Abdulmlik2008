@@ -214,3 +214,5 @@ button.btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 
 /* شريط العرض التجريبي (admin-demo.html فقط) */
 .demo-banner { position: sticky; top: 0; z-index: 50; background: #fff4d6; color: #5a4300; text-align: center; padding: .45rem 1rem; font-size: .9rem; font-weight: 700; border-bottom: 1px solid #e8d49a; }
+
+.chip.hot { background: #fde8e8; color: #a93226; font-weight: 800; }

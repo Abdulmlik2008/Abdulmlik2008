@@ -8,7 +8,7 @@
   let seq = 0;
   const id = () => "00000000-0000-4000-8000-" + String(++seq).padStart(12, "0");
 
-  const db = { orders: [], projects: [], payments: [], expenses: [], invoices: [] };
+  const db = { orders: [], projects: [], payments: [], expenses: [], invoices: [], menus: [] };
   let rcpt = 0, inv = 0;
 
   const order = (o) => { const r = Object.assign({ id: id(), details: "", source: "site", status: "new", created_at: ago(0) }, o); db.orders.push(r); return r; };
@@ -42,6 +42,12 @@
   exp("استضافة ودومين", 120, "hosting", 20, p1);
   exp("خط الإنترنت", 90, "other", 10);
   exp("اشتراك أدوات التصميم", 65, "tools", 6, p3);
+
+  /* حوالات قوائم الزبائن */
+  const menu = (o) => db.menus.push(Object.assign({ id: id(), created_at: ago(0), slug: "demo", title: "", customer_name: "", phone: "", status: "pending", claims: 1, claimed_at: ago(0.05), decided_at: null, amount: null, paid_at: null, data: [{ name: "قهوة", items: [{ name: "إسبريسو", price: "3", desc: "" }] }], lang: "ar", currency: "LYD" }, o));
+  menu({ slug: "nakheel-cafe", title: "مقهى النخيل", customer_name: "سالم", phone: "0911112222" });
+  menu({ slug: "burj-grill", title: "مشويات البرج", customer_name: "ليلى", phone: "0923334444", status: "pending", claims: 2 });
+  menu({ slug: "old-bakery", title: "مخبز الأمل", customer_name: "علي", phone: "0945556666", status: "paid", amount: 100, paid_at: ago(3) });
 
   /* فواتير جاهزة */
   const mkInv = (kind, p, d) => { db.invoices.push({ id: id(), number: "AG-" + String(new Date().getFullYear()).slice(2) + "-" + String(++inv).padStart(4, "0"), kind, project_id: p.id, data: {}, created_at: ago(d) }); };

@@ -15,8 +15,8 @@ const CATS = { hosting: "استضافة ودومين", ads: "إعلانات", to
 const CURS = { LYD: "د.ل", USD: "$" };
 const IDLE_MS = 20 * 60 * 1000;
 
-const S = { orders: [], projects: [], payments: [], expenses: [], invoices: [] };
-const UI = { filter: "new", stage: 1, search: "", month: "all", view: "orders" };
+const S = { orders: [], projects: [], payments: [], expenses: [], invoices: [], menus: [] };
+const UI = { filter: "new", stage: 1, search: "", month: "all", view: "orders", tf: "pending" };
 let ANIM = true;
 
 /* ───────────────────────── أدوات عامة ───────────────────────── */
@@ -132,22 +132,25 @@ const projOpts = () => S.projects.map((p) => [p.id, `${p.client_name} — ${p.ti
 
 /* ───────────────────────── تحميل البيانات ───────────────────────── */
 async function loadAll() {
-  const [orders, projects, payments, expenses, invoices] = await Promise.all([
+  const [orders, projects, payments, expenses, invoices, menus] = await Promise.all([
     DB.select("orders", "select=*&order=created_at.desc&limit=2000"),
     DB.select("projects", "select=*&order=created_at.desc&limit=2000"),
     DB.select("payments", "select=*&order=paid_at.desc,created_at.desc&limit=5000"),
     DB.select("expenses", "select=*&order=spent_at.desc,created_at.desc&limit=5000"),
-    DB.select("invoices", "select=*&order=created_at.desc&limit=2000")
+    DB.select("invoices", "select=*&order=created_at.desc&limit=2000"),
+    DB.select("menus", "select=id,created_at,slug,title,customer_name,phone,status,claims,claimed_at,decided_at,amount,paid_at&order=created_at.desc&limit=2000")
   ]);
-  Object.assign(S, { orders, projects, payments, expenses, invoices });
+  Object.assign(S, { orders, projects, payments, expenses, invoices, menus });
 }
-const sig = () => JSON.stringify([S.orders, S.projects, S.payments, S.expenses, S.invoices]);
+const sig = () => JSON.stringify([S.orders, S.projects, S.payments, S.expenses, S.invoices, S.menus]);
 
 function updateBadge() {
   const n = S.orders.filter((o) => o.status === "new").length;
   const b = $("#badge-orders");
   b.hidden = n === 0; b.textContent = n;
-  document.title = (n ? `(${n}) ` : "") + "AG Studio — لوحة الإدارة";
+  const t = S.menus.filter((m) => m.status === "pending").length, bt = $("#badge-transfers");
+  bt.hidden = t === 0; bt.textContent = t;
+  document.title = (n + t ? `(${n + t}) ` : "") + "AG Studio — لوحة الإدارة";
 }
 
 /* ───────────────────────── 1) الطلبيات ───────────────────────── */
@@ -240,6 +243,74 @@ function openOrderForm() {
   field("ماذا يريد بالضبط؟", h("textarea", { name: "details", rows: 4, maxlength: 1000 })),
   err, h("div", { class: "form-actions" }, btn("إلغاء", "plain", closeModal), h("button", { class: "btn", type: "submit", text: "إضافة الطلب" })));
   openModal("طلب جديد من واتساب", f);
+}
+
+/* ───────────────────────── التحويلات (قوائم الزبائن المدفوعة بالتحويل المصرفي) ───────────────────────── */
+const TF = [["pending", "بانتظار التأكيد"], ["paid", "موافق عليها"], ["rejected", "مرفوضة"], ["draft", "لم يحوّل بعد"]];
+
+function renderTransfers(root) {
+  const cnt = (s) => S.menus.filter((m) => m.status === s).length;
+  const list = S.menus.filter((m) => m.status === UI.tf);
+  root.append(head("التحويلات"));
+  root.append(h("div", { class: "chips" }, TF.map(([k, t]) =>
+    h("button", { type: "button", class: "chip-btn", "aria-pressed": UI.tf === k ? "true" : "false", onclick: () => { UI.tf = k; ANIM = false; renderCurrent(); } },
+      t, h("b", { text: cnt(k) })))));
+  if (!list.length) { root.append(empty(UI.tf === "pending" ? "لا توجد حوالات تنتظر التأكيد الآن." : "لا شيء هنا.")); return; }
+  const grid = h("div", { class: "list" });
+  list.forEach((m, i) => grid.append(rv(transferCard(m), i)));
+  root.append(grid);
+}
+
+function transferCard(m) {
+  const cfg = window.AG_CONFIG || {};
+  const repeat = m.claims >= 2 && m.status !== "paid";
+  const buttons = [];
+  if (m.status === "pending") buttons.push(btn("موافق", "ok sm", () => approveTransfer(m)), btn("رفض", "ghost-danger sm", () => rejectTransfer(m)));
+  if (m.status === "rejected") buttons.push(btn("موافق (وصلت لاحقًا)", "ok sm", () => approveTransfer(m)));
+  buttons.push(btn("معاينة القائمة", "plain sm", () => previewMenu(m)));
+  if (m.status === "paid") buttons.push(h("a", { class: "btn plain sm", href: "/m/" + m.slug, target: "_blank", rel: "noopener noreferrer", text: "فتح الرابط" }));
+  const greet = `مرحبًا ${m.customer_name || ""}، معك AG Studio بخصوص قائمة «${m.title}».`;
+  buttons.push(h("a", { class: "btn plain sm", href: waHref(m.phone, greet), target: "_blank", rel: "noopener noreferrer", text: "واتساب" }));
+  if (m.status !== "paid") buttons.push(btn("حذف", "ghost-danger sm", () => deleteMenu(m)));
+  return h("article", { class: "card ocard" },
+    h("div", { class: "row" }, h("h3", { text: m.title }),
+      repeat ? h("span", { class: "chip hot", text: "تواصل معه" }) : null),
+    h("div", { class: "row" }, h("span", { text: m.customer_name || "—" }),
+      h("a", { class: "phone", href: "tel:+" + waNumber(m.phone), dir: "ltr", text: m.phone || "—" })),
+    h("div", {}, h("span", { class: "chip navy", text: `${cfg.MENU_PRICE || ""} ${cfg.MENU_CURRENCY || ""}` }),
+      m.claims ? h("span", { class: "chip", text: `المحاولة ${m.claims}` }) : null,
+      h("span", { class: "time", text: ` ${fmtTime(m.claimed_at || m.created_at)} · ${fmtDate(localDay(m.claimed_at || m.created_at))}` })),
+    repeat ? h("p", { class: "details", text: "كرّر الضغط بعد الرفض — اتصل به وتفاهم معه." }) : null,
+    h("div", { class: "btns" }, buttons));
+}
+
+async function setMenuStatus(m, patch, msg) {
+  await act(async () => {
+    Object.assign(m, await DB.update("menus", m.id, { ...patch, decided_at: new Date().toISOString() }));
+    delete m.data;
+    updateBadge(); ANIM = false; renderCurrent(); if (msg) toast(msg);
+  });
+}
+async function approveTransfer(m) {
+  if (!(await confirmBox(`هل وصلت حوالة «${m.title}» إلى حسابك فعلًا؟ ستُنشر القائمة للعامة.`, "نعم، موافق"))) return;
+  const cfg = window.AG_CONFIG || {};
+  await setMenuStatus(m, { status: "paid", paid_at: new Date().toISOString(), amount: num(cfg.MENU_PRICE) || null, pay_currency: "LYD" }, "تم التفعيل، قائمة الزبون صارت منشورة.");
+}
+async function rejectTransfer(m) {
+  if (await confirmBox(`رفض حوالة «${m.title}»؟ سيرى الزبون أنها لم تصل ويمكنه المحاولة مرة أخرى.`, "رفض", true))
+    await setMenuStatus(m, { status: "rejected" }, "تم الرفض.");
+}
+async function deleteMenu(m) {
+  if (!(await confirmBox(`حذف «${m.title}» وبيانات ${m.customer_name || "الزبون"} نهائيًا؟`, "حذف", true))) return;
+  await act(async () => { await DB.remove("menus", m.id); S.menus = S.menus.filter((x) => x.id !== m.id); updateBadge(); ANIM = false; renderCurrent(); });
+}
+async function previewMenu(m) {
+  await act(async () => {
+    const [row] = await DB.select("menus", `select=title,lang,currency,data&id=eq.${m.id}`);
+    const box = h("article", { class: "mk-card" });
+    window.AGMenu.render(box, row);
+    openModal("معاينة القائمة", box, true);
+  });
 }
 
 /* ───────────────────────── 2) تحت التنفيذ ───────────────────────── */
@@ -724,7 +795,7 @@ async function deleteExpense(x) {
 }
 
 /* ───────────────────────── التنقل بين الأقسام ───────────────────────── */
-const VIEWS = { orders: renderOrders, projects: renderProjects, receipts: renderReceipts, invoices: renderInvoices, finance: renderFinance };
+const VIEWS = { orders: renderOrders, transfers: renderTransfers, projects: renderProjects, receipts: renderReceipts, invoices: renderInvoices, finance: renderFinance };
 const sweep = $(".sweep");
 
 function renderCurrent() {
@@ -771,11 +842,12 @@ async function enterApp() {
 async function silentRefresh() {
   if (document.hidden || $("#app").hidden || dlg.open) return;
   try {
-    const before = sig(), newBefore = S.orders.filter((o) => o.status === "new").length;
+    const before = sig(), newBefore = S.orders.filter((o) => o.status === "new").length, tfBefore = S.menus.filter((m) => m.status === "pending").length;
     await loadAll();
     if (sig() === before) return;
     updateBadge();
     if (S.orders.filter((o) => o.status === "new").length > newBefore) toast("وصل طلب جديد 🔔");
+    if (S.menus.filter((m) => m.status === "pending").length > tfBefore) toast("وصلت حوالة تنتظر تأكيدك 🔔");
     ANIM = false; renderCurrent();
   } catch (e) { if (e && e.status === 401) forceLogout("انتهت الجلسة، سجّل الدخول من جديد."); }
 }
@@ -783,7 +855,7 @@ async function forceLogout(note) {
   clearInterval(pollT); clearInterval(idleT);
   closeModal();
   await DB.signOut();
-  Object.assign(S, { orders: [], projects: [], payments: [], expenses: [], invoices: [] });
+  Object.assign(S, { orders: [], projects: [], payments: [], expenses: [], invoices: [], menus: [] });
   document.querySelectorAll(".view").forEach((v) => v.replaceChildren());
   showLogin(note);
 }

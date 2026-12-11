@@ -53,3 +53,9 @@
   .mk-card, .mk-tools { box-shadow: none; border: 0; background: #fff; }
   .mk-tools { break-inside: avoid; }
 }
+
+/* صفحة الدفع بالتحويل */
+.mk-bank { display: grid; grid-template-columns: auto 1fr auto; gap: .5rem .9rem; align-items: center; margin: 1rem 0; }
+.mk-bank dt { color: var(--muted); font-weight: 700; }
+.mk-bank dd { margin: 0; font-weight: 900; color: var(--navy); word-break: break-all; }
+@media (max-width: 560px) { .mk-bank { grid-template-columns: 1fr auto; } .mk-bank dt { grid-column: 1 / -1; margin-top: .4rem; } }
