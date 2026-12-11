@@ -7,7 +7,8 @@
   const key = String(cfg.SUPABASE_ANON_KEY || "");
   const configured = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(base) && key.length > 20;
 
-  const TABLES = new Set(["orders", "projects", "payments", "expenses", "invoices"]);
+  const TABLES = new Set(["orders", "projects", "payments", "expenses", "invoices", "menus"]);
+  const SLUG = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
   const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const SKEY = "ag-admin-session";
   let session = null;
@@ -130,6 +131,26 @@
     /* للزائر: إضافة طلب فقط (مفتاح anon، بلا قراءة) */
     async placeOrder(row) {
       await api("/rest/v1/orders", { method: "POST", body: row, prefer: "return=minimal" });
+    },
+    /* للزائر: إنشاء مسودة قائمة (لا تظهر للعامة قبل موافقة المشرف على الحوالة) */
+    async createMenuDraft(row) {
+      await api("/rest/v1/menus", { method: "POST", body: row, prefer: "return=minimal" });
+    },
+    /* للزبون: ضغط «تم التحويل» (القائمة تصير pending وتصل المشرف). id = معرّف قائمته */
+    async claimTransfer(id) {
+      checkId(id);
+      return api("/rest/v1/rpc/claim_transfer", { method: "POST", body: { p_id: id } });
+    },
+    /* للزبون: حالة قائمته (draft | pending | paid | rejected) وعدد محاولاته */
+    async menuStatus(id) {
+      checkId(id);
+      return api("/rest/v1/rpc/menu_status", { method: "POST", body: { p_id: id } });
+    },
+    /* للعامة: قراءة قائمة مدفوعة بالرابط المختصر. يعيد null إن لم توجد */
+    async getMenu(slug) {
+      if (!SLUG.test(String(slug))) return null;
+      const r = await api(`/rest/v1/menus?slug=eq.${slug}&select=slug,title,lang,currency,data&limit=1`);
+      return (r && r[0]) || null;
     }
   };
 })();

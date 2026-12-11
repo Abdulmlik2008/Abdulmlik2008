@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://*.supabase.co; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#0b2239">
+<title>أنشئ قائمة مطعمك أو مقهاك بنفسك — AG Studio</title>
+<meta name="description" content="أدخل أصنافك وأسعارك، وستحصل فورًا على قائمة إلكترونية برابط ثابت ورمز QR جاهز للطباعة. بدون تصميم وبدون انتظار.">
+<link rel="icon" href="/assets/favicon.png?v=9" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css?v=9">
+<link rel="stylesheet" href="/menu.css?v=1">
+</head>
+<body class="mk-page">
+<div class="bg" aria-hidden="true"></div>
+<header class="site-header">
+  <a class="brand" href="/" aria-label="AG Studio — الصفحة الرئيسية">
+    <img src="/assets/mark.png?v=9" alt="" height="44"><span>AG Studio</span>
+  </a>
+</header>
+
+<main class="mk-wrap mk-wide">
+  <h1 class="mk-h1">أنشئ <span class="hl">قائمتك</span> في دقائق</h1>
+  <p class="lead">أدخل أصنافك وأسعارك، وبعد تحويل الرسوم وتأكيدنا للحوالة تحصل على رابط ثابت ورمز QR جاهز للطباعة. لا حاجة لأي تصميم.</p>
+
+  <!-- صفحة الدفع بالتحويل: تظهر بعد حفظ المسودة -->
+  <section id="pay" class="mk-notice" hidden>
+    <h2>حوّل رسوم النشر</h2>
+    <p>حوّل مبلغ <b id="pay-amt" dir="ltr"></b> إلى الحساب التالي، ثم اضغط «تم التحويل».</p>
+    <dl class="mk-bank">
+      <dt>رقم الحساب</dt><dd dir="ltr" id="b-acc"></dd><dd><button class="btn btn-ghost" type="button" data-copy="b-acc">نسخ</button></dd>
+      <dt>IBAN</dt><dd dir="ltr" id="b-iban"></dd><dd><button class="btn btn-ghost" type="button" data-copy="b-iban">نسخ</button></dd>
+      <dt>اسم صاحب الحساب</dt><dd dir="ltr" id="b-holder"></dd><dd></dd>
+    </dl>
+    <div class="mk-btns">
+      <button class="btn" id="btn-done" type="button">تم التحويل</button>
+    </div>
+    <p class="form-note" id="pay-note" role="alert"></p>
+  </section>
+
+  <section id="wait" class="mk-notice" role="status" hidden>
+    <h2 id="wait-h">بانتظار التأكد من الحوالة</h2>
+    <p id="wait-msg">نراجع الحوالة الآن. ابقَ في هذه الصفحة وستظهر قائمتك فور الموافقة.</p>
+    <div class="mk-btns">
+      <a class="btn" id="done-link" href="#" hidden>افتح قائمتك</a>
+      <button class="btn btn-ghost" id="btn-retry" type="button" hidden>عاود التحويل</button>
+    </div>
+  </section>
+
+  <div class="mk-grid">
+    <form id="form" class="mk-form" novalidate autocomplete="off">
+      <fieldset class="card">
+        <legend>معلوماتك ومعلومات المحل</legend>
+        <label><span>اسم المطعم أو المقهى</span><input id="f-title" maxlength="80" required></label>
+        <div class="mk-two">
+          <label><span>لغة القائمة</span>
+            <select id="f-lang"><option value="ar">العربية</option><option value="en">English</option></select></label>
+          <label><span>العملة</span>
+            <select id="f-cur"><option>LYD</option><option>USD</option><option>EUR</option><option>TND</option></select></label>
+        </div>
+        <label><span>رابط القائمة</span>
+          <span class="mk-slug" dir="ltr"><i id="f-origin"></i>/m/<input id="f-slug" maxlength="40" spellcheck="false" autocapitalize="none" required></span>
+        </label>
+        <div class="mk-two">
+          <label><span>اسمك</span><input id="f-name" maxlength="80" autocomplete="name" required></label>
+          <label><span>رقم هاتفك (واتساب)</span><input id="f-phone" maxlength="25" inputmode="tel" dir="ltr" autocomplete="tel" required></label>
+        </div>
+      </fieldset>
+
+      <div id="cats"></div>
+      <button class="btn btn-ghost" id="add-cat" type="button">+ إضافة فئة</button>
+
+      <div class="mk-pay">
+        <p id="price-line" class="form-note" hidden></p>
+        <button class="btn" id="submit" type="submit">التالي: الدفع</button>
+        <p class="form-note" id="note" role="alert"></p>
+      </div>
+    </form>
+
+    <aside class="mk-preview" aria-label="معاينة حيّة">
+      <p class="form-note">معاينة حيّة</p>
+      <article id="preview" class="mk-card"></article>
+    </aside>
+  </div>
+</main>
+<script src="/config.js?v=1"></script>
+<script src="/supabase-lite.js?v=1"></script>
+<script src="/menu-render.js?v=1"></script>
+<script src="/create.js?v=1"></script>
+</body>
+</html>

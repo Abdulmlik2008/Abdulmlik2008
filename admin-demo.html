@@ -13,6 +13,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css?v=9">
+<link rel="stylesheet" href="menu.css?v=2">
 <link rel="stylesheet" href="admin.css?v=12">
 </head>
 <body class="admin demo">
@@ -54,6 +55,7 @@
     </button>
     <nav class="tabs" aria-label="أقسام لوحة الإدارة">
       <a href="#orders" data-view="orders">الطلبيات<b class="badge" id="badge-orders" hidden>0</b></a>
+      <a href="#transfers" data-view="transfers">التحويلات<b class="badge" id="badge-transfers" hidden>0</b></a>
       <a href="#projects" data-view="projects">تحت التنفيذ</a>
       <a href="#receipts" data-view="receipts">وصلات القبض</a>
       <a href="#invoices" data-view="invoices">الفواتير</a>
@@ -63,6 +65,7 @@
 
   <main id="main" tabindex="-1">
     <section class="view" id="view-orders" data-view="orders" hidden></section>
+    <section class="view" id="view-transfers" data-view="transfers" hidden></section>
     <section class="view" id="view-projects" data-view="projects" hidden></section>
     <section class="view" id="view-receipts" data-view="receipts" hidden></section>
     <section class="view" id="view-invoices" data-view="invoices" hidden></section>
@@ -78,6 +81,7 @@
 
 <script src="demo-db.js?v=1"></script>
 <script src="vendor/qrcode.js?v=9"></script>
+<script src="menu-render.js?v=1"></script>
 <script src="admin.js?v=11"></script>
 </body>
 </html>

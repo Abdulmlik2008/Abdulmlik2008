@@ -145,8 +145,96 @@ drop policy if exists "admin full access" on public.invoices;
 create policy "admin full access" on public.invoices for all to authenticated
   using (public.is_admin()) with check (public.is_admin());
 
+-- ───────── 7) منشئ القوائم الذاتي (Self-serve menus) ─────────
+-- الزبون ينشئ مسودة (draft) كزائر بلا حساب، ولا تصير "paid" وتظهر للعامة إلا بعدما
+-- يوافق المشرف على الحوالة من لوحة الإدارة (سياسة admin full access).
+create table if not exists public.menus (
+  id         uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  slug       text not null unique check (slug ~ '^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$'),
+  title      text not null check (char_length(btrim(title)) between 1 and 80),
+  contact    text not null default '' check (char_length(contact) <= 120),
+  lang       text not null default 'ar' check (lang in ('ar', 'en')),
+  currency   text not null default 'LYD' check (char_length(btrim(currency)) between 1 and 6),
+  data       jsonb not null check (jsonb_typeof(data) = 'array' and pg_column_size(data) <= 40000),
+  status     text not null default 'draft' check (status in ('draft', 'paid')),
+  paid_at    timestamptz,
+  order_ref  text not null default '' check (char_length(order_ref) <= 80),
+  amount     numeric(12, 2),
+  pay_currency text not null default '' check (char_length(pay_currency) <= 6)
+);
+create index if not exists menus_status_idx on public.menus (status, created_at desc);
+
+-- حماية من إغراق المسودات: 10 كل دقيقة و100 كل ساعة
+create or replace function public.menus_throttle() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if (select count(*) from public.menus where created_at > now() - interval '1 minute') >= 10
+     or (select count(*) from public.menus where created_at > now() - interval '1 hour') >= 100 then
+    raise exception 'too_many_menus' using errcode = 'P0001';
+  end if;
+  return new;
+end $$;
+drop trigger if exists menus_throttle on public.menus;
+create trigger menus_throttle before insert on public.menus
+  for each row execute function public.menus_throttle();
+
+-- الدفع بالتحويل المصرفي: draft (مسودة) ← pending (ضغط «تم التحويل») ← paid (وافق المشرف) أو rejected (رفض المشرف).
+-- بيانات الزبون (الاسم، الهاتف، اسم المحل) تُحفظ دائمًا ولا تُحذف تلقائيًا، لأن المشرف يحتاجها.
+alter table public.menus add column if not exists customer_name text not null default '' check (char_length(customer_name) <= 80);
+alter table public.menus add column if not exists phone text not null default '' check (char_length(phone) <= 25);
+alter table public.menus add column if not exists claims integer not null default 0;
+alter table public.menus add column if not exists claimed_at timestamptz;
+alter table public.menus add column if not exists decided_at timestamptz;
+alter table public.menus drop constraint if exists menus_status_check;
+alter table public.menus add constraint menus_status_check check (status in ('draft', 'pending', 'paid', 'rejected'));
+drop function if exists public.purge_stale_menu_drafts();
+
+-- ضغطة «تم التحويل»: من draft أو rejected إلى pending، بحدّ أدنى 10 ثوانٍ بين الضغطات.
+-- تُستدعى بمعرّف القائمة (UUID عشوائي يعرفه صاحبها فقط) ولا تعمل على قائمة مدفوعة.
+create or replace function public.claim_transfer(p_id uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r public.menus;
+begin
+  select * into r from public.menus where id = p_id for update;
+  if not found then return jsonb_build_object('ok', false, 'error', 'not_found'); end if;
+  if r.status = 'paid' then return jsonb_build_object('ok', true, 'status', 'paid', 'claims', r.claims); end if;
+  if r.status = 'pending' then return jsonb_build_object('ok', true, 'status', 'pending', 'claims', r.claims); end if;
+  if r.claimed_at is not null and r.claimed_at > now() - interval '10 seconds' then
+    return jsonb_build_object('ok', false, 'error', 'too_fast');
+  end if;
+  update public.menus set status = 'pending', claims = claims + 1, claimed_at = now() where id = p_id
+    returning * into r;
+  return jsonb_build_object('ok', true, 'status', r.status, 'claims', r.claims);
+end $$;
+
+-- حالة القائمة للزبون (يرى الحالة وعدد المحاولات فقط)
+create or replace function public.menu_status(p_id uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce((select jsonb_build_object('status', status, 'claims', claims, 'slug', slug) from public.menus where id = p_id),
+                  jsonb_build_object('status', 'none'));
+$$;
+revoke all on function public.claim_transfer(uuid), public.menu_status(uuid) from public;
+grant execute on function public.claim_transfer(uuid), public.menu_status(uuid) to anon, authenticated;
+
+grant select, insert, update, delete on public.menus to authenticated;
+-- الزائر: يضيف مسودة فقط (أعمدة محددة، لا يستطيع كتابة status أو الدفع) ويقرأ القوائم المدفوعة فقط (أعمدة عامة)
+grant insert (id, slug, title, contact, lang, currency, data, customer_name, phone) on public.menus to anon;
+grant select (slug, title, lang, currency, data, created_at) on public.menus to anon;
+
+alter table public.menus enable row level security;
+drop policy if exists "admin full access" on public.menus;
+drop policy if exists "visitor can create draft" on public.menus;
+drop policy if exists "public can read paid" on public.menus;
+create policy "admin full access" on public.menus for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+create policy "visitor can create draft" on public.menus for insert to anon
+  with check (status = 'draft' and paid_at is null and amount is null and claims = 0 and char_length(btrim(phone)) >= 5);
+create policy "public can read paid" on public.menus for select to anon
+  using (status = 'paid');
+
 -- ═══════════════════════════════════════════════════════════════
---  6) آخر خطوة (بعد إنشاء حساب الأدمن من Authentication ▸ Users):
+--  8) آخر خطوة (بعد إنشاء حساب الأدمن من Authentication ▸ Users):
 --  غيّر البريد أدناه إلى بريد الأدمن ثم شغّل السطر وحده:
 --
 --  insert into public.admin_users (user_id)

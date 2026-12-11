@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://*.supabase.co; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b2239">
+<title>قائمة — AG Studio</title>
+<link rel="icon" href="/assets/favicon.png?v=9" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css?v=9">
+<link rel="stylesheet" href="/menu.css?v=1">
+</head>
+<body class="mk-page">
+<div class="bg" aria-hidden="true"></div>
+<main class="mk-wrap">
+  <p id="state" class="mk-state" role="status">جارٍ التحميل…</p>
+  <article id="menu" class="mk-card" hidden></article>
+
+  <section id="tools" class="mk-tools" hidden>
+    <img id="qr" alt="رمز QR لهذه القائمة" width="176" height="176">
+    <div>
+      <p class="mk-link" dir="ltr" id="link"></p>
+      <div class="mk-btns">
+        <a class="btn" id="qr-dl" href="#">تحميل QR</a>
+        <button class="btn btn-ghost" id="print" type="button">طباعة</button>
+      </div>
+    </div>
+  </section>
+
+  <p class="mk-foot"><a href="/create">أنشئ قائمتك بنفسك — AG Studio</a></p>
+</main>
+<script src="/config.js?v=1"></script>
+<script src="/supabase-lite.js?v=1"></script>
+<script src="/vendor/qrcode.js"></script>
+<script src="/menu-render.js?v=1"></script>
+<script src="/menu.js?v=1"></script>
+</body>
+</html>
