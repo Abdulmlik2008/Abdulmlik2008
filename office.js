@@ -46,7 +46,7 @@
     const st = S.office.ready ? stats(r.key) : null;
     const state = !st ? "s-off" : st.overdue ? "s-bad" : st.review || st.waiting ? "s-warn" : st.open ? "s-lit" : "s-off";
     const title = titleOf(r.key), who = st && st.e && st.e.name ? st.e.name : "لم يُعيَّن بعد";
-    const label = st ? `${title}. ${who}. ${st.open} مهام مفتوحة${st.overdue ? `، ${st.overdue} متأخرة` : ""}${st.review ? `، ${st.review} بانتظار المراجعة` : ""}` : title;
+    const label = st ? `${title}. رقم وظيفي ${X.empNo(r.key)}. ${who}. ${st.open} مهام مفتوحة${st.overdue ? `، ${st.overdue} متأخرة` : ""}${st.review ? `، ${st.review} بانتظار المراجعة` : ""}` : title;
     const moveLift = () => { if (r.floor <= 3) cab.style.setProperty("--lf", String(LIFT_IDX[r.floor])); };
     const el = h("button", { type: "button", class: `room ${state} r-${r.key}`, "data-role": r.key, "aria-label": label,
       onmouseenter: moveLift, onfocus: moveLift,
@@ -58,6 +58,7 @@
       h("span", { class: "wins", "aria-hidden": "true" }, h("i"), h("i"), h("i")),
       h("span", { class: "fl", text: FLOOR[r.floor] }),
       svg(r.icon, "rico"),
+      h("span", { class: "eno", text: "رقم وظيفي " + X.empNo(r.key), dir: "auto" }),
       h("strong", { text: title }),
       h("span", { class: "who", text: who }),
       st ? h("span", { class: "meta" },
@@ -133,7 +134,7 @@
     const duties = String(e.duties || "").split("\n").map((x) => x.trim()).filter(Boolean);
     const card = h("section", { class: "card role-card" },
       h("div", { class: "row" }, h("h3", { text: e.title }), h("span", { class: "chip navy", text: FLOOR[roleDef(key).floor] })),
-      h("p", { class: "who-line" }, "الاسم: ", h("b", { text: e.name || "لم يُعيَّن بعد" })),
+      h("p", { class: "who-line" }, "الرقم الوظيفي: ", h("b", { text: X.empNo(key) }), " · الاسم: ", h("b", { text: e.name || "لم يُعيَّن بعد" })),
       e.summary ? h("p", { class: "details", text: e.summary }) : null,
       duties.length ? h("div", {}, h("h4", { text: "المسؤوليات" }), h("ul", { class: "duties" }, duties.map((d) => h("li", { text: d })))) : null,
       e.policy ? h("div", { class: "policy" }, h("h4", { text: "سياسة القسم" }), h("p", { text: e.policy })) : null,

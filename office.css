@@ -124,6 +124,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .room .fl { font-size: .72rem; font-weight: 700; color: #9fc4e0; }
 .room .rico { width: 30px; height: 30px; fill: none; stroke: #bfe5ff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; margin-block: .2rem .1rem; }
 .room strong { font-size: 1.08rem; line-height: 1.45; font-weight: 800; }
+.room .eno { font-size: .78rem; font-weight: 800; color: #ffe3a3; letter-spacing: .03em; }
 .room .who { font-size: .85rem; color: #b6cde0; }
 .room .meta { display: flex; flex-wrap: wrap; gap: .3rem .5rem; align-items: center; margin-top: .25rem; font-size: .84rem; font-weight: 700; color: #e6f2fb; }
 .room .chip.bad { background: #7a1f1a; color: #ffd9d5; }

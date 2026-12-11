@@ -52,7 +52,7 @@
       onclick: () => X.openTask(t), onkeydown: (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); X.openTask(t); } } },
       h("div", { class: "row" }, h("h4", { text: t.title }), h("span", { class: "chip " + (X.STATUS_CHIP[st] || ""), text: X.STATUS[st] })),
       h("div", { class: "sub" },
-        h("span", { class: "chip navy", text: e ? e.title : "غير مُسنَدة" }),
+        h("span", { class: "chip navy", text: e ? `${X.empNo(e.role_key)} · ${e.title}` : "غير مُسنَدة" }),
         t.priority !== "medium" ? h("span", { class: "chip " + X.PRIORITY_CHIP[t.priority], text: "أولوية " + X.PRIORITY[t.priority] }) : null,
         due ? h("span", { class: "due" + (st === "overdue" ? " bad" : ""), text: (t.due_date ? t.due_date + " · " : "") + due }) : null,
         noAuth ? h("span", { class: "chip bad", text: "بلا تفويض" }) : null),
@@ -327,7 +327,7 @@
     const list = updates.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
     box.append(list.length ? h("ul", { class: "hist" }, list.map((u) => {
       const e = u.for_employee_id ? empOf(u.for_employee_id) : null;
-      return h("li", {}, h("span", { class: "hwho", text: `${stamp(u.created_at)} — حساب الإدارة (المالك)${e ? " نيابةً عن " + e.title : ""}` }),
+      return h("li", {}, h("span", { class: "hwho", text: `${stamp(u.created_at)} — حساب الإدارة (المالك)${e ? " نيابةً عن " + X.empNo(e.role_key) + " · " + e.title : ""}` }),
         h("span", { class: "chip", text: X.UPDATE_KIND[u.kind] || u.kind }), h("span", { class: "htxt", text: historyText(u) }));
     })) : note("لا سجل بعد.", "muted"));
     return box;
@@ -430,7 +430,7 @@
     if (!mine.length) return null;
     return h("div", { class: "otasks" }, mine.map((t) => {
       const e = empOf(t.employee_id), st = X.effStatus(t);
-      return h("button", { type: "button", class: "chip-btn otask " + (X.STATUS_CHIP[st] || ""), onclick: () => X.openTask(t), text: `${e ? e.title : "غير مُسنَدة"} · ${X.STATUS[st]}` });
+      return h("button", { type: "button", class: "chip-btn otask " + (X.STATUS_CHIP[st] || ""), onclick: () => X.openTask(t), text: `${e ? X.empNo(e.role_key) + " · " + e.title : "غير مُسنَدة"} · ${X.STATUS[st]}` });
     }));
   };
 })();
