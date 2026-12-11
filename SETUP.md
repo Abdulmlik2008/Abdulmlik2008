@@ -27,8 +27,10 @@
 4. انشر الدالة وأضف الأسرار (لا تضعها في أي ملف):
    ```
    supabase functions deploy payment-webhook --no-verify-jwt
-   supabase secrets set WEBHOOK_SECRET=سر_طويل_عشوائي MIN_AMOUNT_CENTS=500
+   supabase secrets set WEBHOOK_SECRET=سر_طويل_عشوائي MIN_AMOUNT_CENTS=500 EXPECTED_VARIANT_ID=رقم_المنتج
    ```
+   الأسرار الثلاثة **إلزامية**: الدالة ترفض تأكيد أي دفعة إن غاب أحدها (حتى لا تُفعَّل قائمة بطلب مجاني أو بمنتج آخر).
+   `MIN_AMOUNT_CENTS` بالسنت (500 = 5$)، و`EXPECTED_VARIANT_ID` رقم نسخة المنتج عند المزوّد.
    ثم سجّل رابط الدالة كـ Webhook لحدث `order_created` عند المزوّد بنفس السر.
 5. اختبر بوضع الاختبار (Test mode) قبل التفعيل الحقيقي. حتى يُضبط `CHECKOUT_URL` يعرض الموقع «الدفع غير مفعّل بعد» ولا يقبل شيئًا.
 القوائم المدفوعة وإيراداتها تظهر في جدول `menus` داخل Supabase (أعمدة `status`, `amount`, `paid_at`).
