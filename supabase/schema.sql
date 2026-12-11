@@ -266,3 +266,87 @@ create policy "visitor can upload menu image" on storage.objects for insert to a
   with check (bucket_id = 'menu-images'
     and name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[a-z0-9]{8,24}\.jpg$'
     and public.menu_image_quota_ok(name));
+
+-- ═════════ 9) لون القائمة والشعار والتسعير وإضافة الأصناف والفاتورة ═════════
+alter table public.menus add column if not exists theme text not null default '' check (theme = '' or theme ~ '^#[0-9a-f]{6}$');
+alter table public.menus add column if not exists logo text not null default ''
+  check (logo = '' or logo ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[a-z0-9]{8,24}\.jpg$');
+alter table public.menus add column if not exists parent_id uuid references public.menus (id) on delete set null;
+alter table public.menus add column if not exists amount_due numeric(12, 2) check (amount_due is null or (amount_due >= 0 and amount_due <= 100000));
+alter table public.menus add column if not exists invoice_id uuid references public.invoices (id) on delete set null;
+alter table public.menus drop constraint if exists menus_data_check;
+alter table public.menus add constraint menus_data_check check (jsonb_typeof(data) = 'array' and pg_column_size(data) <= 150000);
+
+-- أرقام الهاتف: نقارن بالأرقام فقط
+create or replace function public.digits(t text) returns text language sql immutable as $$ select regexp_replace(coalesce(t, ''), '\D', '', 'g') $$;
+
+-- طلب «إضافة أصناف» لا يقبله النظام إلا إذا طابق هاتف الطلب هاتف صاحب القائمة المدفوعة
+create or replace function public.parent_phone_ok(p_parent uuid, p_phone text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.menus where id = p_parent and status = 'paid' and parent_id is null
+                 and public.digits(phone) = public.digits(p_phone) and char_length(public.digits(phone)) >= 7);
+$$;
+
+-- سجل بحث الزبون برقم الهاتف (لتحديد المعدل)
+create table if not exists public.menu_lookup_log (at timestamptz not null default now());
+alter table public.menu_lookup_log enable row level security;
+
+-- قوائم الزبون المدفوعة حسب رقم هاتفه: يعيد المعرّف والاسم والرابط فقط
+create or replace function public.find_my_menus(p_phone text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare d text := public.digits(p_phone); r jsonb;
+begin
+  if char_length(d) < 9 then return '[]'::jsonb; end if;
+  if (select count(*) from public.menu_lookup_log where at > now() - interval '1 minute') >= 20 then
+    raise exception 'too_many_lookups' using errcode = 'P0001';
+  end if;
+  insert into public.menu_lookup_log default values;
+  delete from public.menu_lookup_log where at < now() - interval '1 day';
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'title', title, 'slug', slug) order by created_at), '[]'::jsonb) into r
+    from public.menus where status = 'paid' and parent_id is null and public.digits(phone) = d;
+  return r;
+end $$;
+
+-- قائمة الزبون كاملة بمعرّفها (لتحميلها في المحرر عند «إضافة أصناف»)
+create or replace function public.get_my_menu(p_id uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce((select jsonb_build_object('id', id, 'slug', slug, 'title', title, 'lang', lang, 'currency', currency,
+           'data', data, 'theme', theme, 'logo', logo, 'phone', phone, 'customer_name', customer_name)
+         from public.menus where id = p_id and status = 'paid' and parent_id is null), jsonb_build_object('status', 'none'));
+$$;
+
+-- فاتورة الزبون بعد الموافقة (بمعرّف قائمته فقط)
+create or replace function public.menu_invoice(p_id uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce((select jsonb_build_object('number', i.number, 'created_at', i.created_at, 'data', i.data)
+         from public.menus m join public.invoices i on i.id = m.invoice_id where m.id = p_id and m.status = 'paid'),
+         jsonb_build_object('status', 'none'));
+$$;
+
+-- حالة القائمة تشمل الآن النوع والمبلغ
+create or replace function public.menu_status(p_id uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce((select jsonb_build_object('status', status, 'claims', claims, 'slug', slug, 'parent_id', parent_id, 'amount_due', amount_due)
+                   from public.menus where id = p_id), jsonb_build_object('status', 'none'));
+$$;
+
+revoke all on function public.find_my_menus(text), public.get_my_menu(uuid), public.menu_invoice(uuid), public.parent_phone_ok(uuid, text) from public;
+grant execute on function public.find_my_menus(text), public.get_my_menu(uuid), public.menu_invoice(uuid), public.parent_phone_ok(uuid, text) to anon, authenticated;
+
+grant insert (id, slug, title, contact, lang, currency, data, customer_name, phone, theme, logo, parent_id, amount_due) on public.menus to anon;
+grant select (slug, title, lang, currency, data, created_at, theme, logo) on public.menus to anon;
+
+drop policy if exists "visitor can create draft" on public.menus;
+create policy "visitor can create draft" on public.menus for insert to anon
+  with check (status = 'draft' and paid_at is null and amount is null and claims = 0 and char_length(btrim(phone)) >= 5
+              and invoice_id is null and (parent_id is null or public.parent_phone_ok(parent_id, phone)));
+drop policy if exists "public can read paid" on public.menus;
+create policy "public can read paid" on public.menus for select to anon using (status = 'paid' and parent_id is null);
+
+-- حدّ الصور لكل قائمة: 40 (قائمة كبيرة + شعار)، و300 في الساعة للموقع كله
+create or replace function public.menu_image_quota_ok(p_name text)
+returns boolean language sql security definer set search_path = public, storage stable as $$
+  select
+    (select count(*) from storage.objects where bucket_id = 'menu-images' and name like split_part(p_name, '/', 1) || '/%') < 40
+    and (select count(*) from storage.objects where bucket_id = 'menu-images' and created_at > now() - interval '1 hour') < 300;
+$$;

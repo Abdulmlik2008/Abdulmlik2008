@@ -13,7 +13,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css?v=9">
-<link rel="stylesheet" href="/menu.css?v=4">
+<link rel="stylesheet" href="/menu.css?v=5">
+<link rel="stylesheet" href="/invoice.css?v=1">
 </head>
 <body class="mk-page">
 <div class="bg" aria-hidden="true"></div>
@@ -25,7 +26,25 @@
 
 <main class="mk-wrap mk-wide">
   <h1 class="mk-h1">أنشئ <span class="hl">قائمتك</span> في دقائق</h1>
-  <p class="lead">أدخل أصنافك وأسعارك، وبعد تحويل الرسوم وتأكيدنا للحوالة تحصل على رابط ثابت ورمز QR جاهز للطباعة. لا حاجة لأي تصميم.</p>
+  <p class="lead">أدخل أصنافك وأسعارك، وبعد تحويل الرسوم وتأكيدنا للحوالة تحصل على رابط ثابت ورمز QR جاهز للطباعة وفاتورة بختمنا. لا حاجة لأي تصميم.</p>
+
+  <!-- البداية: قائمة جديدة أو إضافة أصناف لقائمة قديمة -->
+  <section id="start" class="mk-notice">
+    <h2>ماذا تريد أن تفعل؟</h2>
+    <div class="mk-start">
+      <button class="btn" id="btn-new" type="button">عمل قائمة جديدة</button>
+      <button class="btn btn-ghost" id="btn-addon" type="button">إضافة أصناف لقائمتي القديمة</button>
+    </div>
+    <div id="mine" hidden>
+      <h3>قوائمك السابقة</h3>
+      <ul id="mine-list" class="mk-mine"></ul>
+      <p class="form-note" id="mine-note"></p>
+      <div class="mk-form">
+        <label><span>لم تجد قائمتك؟ اكتب رقم هاتفك المسجّل لدينا</span><input id="mine-phone" maxlength="25" inputmode="tel" dir="ltr"></label>
+      </div>
+      <button class="btn btn-ghost" id="mine-find" type="button">بحث عن قوائمي</button>
+    </div>
+  </section>
 
   <!-- صفحة الدفع بالتحويل: تظهر بعد حفظ المسودة -->
   <section id="pay" class="mk-notice" hidden>
@@ -51,10 +70,34 @@
     </div>
   </section>
 
+  <!-- أدوات صاحب المطعم: الرابط وQR والطباعة والفاتورة (لا تظهر في الصفحة العامة) -->
+  <section id="owner" hidden>
+    <div id="owner-top" class="mk-notice">
+      <h2 id="owner-h">قائمتك جاهزة</h2>
+      <p class="mk-link" dir="ltr" id="owner-link"></p>
+      <div class="mk-qr-box">
+        <img class="qr" id="owner-qr" alt="رمز QR لقائمتك" width="176" height="176">
+        <div class="mk-btns">
+          <a class="btn" id="owner-open" href="#" target="_blank" rel="noopener noreferrer">افتح القائمة</a>
+          <a class="btn btn-ghost" id="owner-dl" href="#">تحميل QR</a>
+          <button class="btn btn-ghost" id="owner-print" type="button">طباعة QR</button>
+        </div>
+      </div>
+      <p class="form-note">رمز QR والطباعة لك أنت فقط؛ زبائنك يرون القائمة فقط عند مسحه.</p>
+    </div>
+    <div id="inv-wrap">
+      <h3 class="no-print">فاتورتك</h3>
+      <div id="inv-box" class="sheet-scroll"></div>
+      <div class="mk-btns no-print"><button class="btn" id="inv-save" type="button">حفظ الفاتورة على جهازي (PDF)</button></div>
+    </div>
+    <div class="mk-btns no-print"><button class="btn btn-ghost" id="owner-back" type="button">رجوع</button></div>
+  </section>
+
   <div class="mk-grid">
     <form id="form" class="mk-form" novalidate autocomplete="off">
       <fieldset class="card">
         <legend>معلوماتك ومعلومات المحل</legend>
+        <p id="mode-note" class="mk-total" hidden></p>
         <label><span>اسم المطعم أو المقهى</span><input id="f-title" maxlength="80" required></label>
         <div class="mk-two">
           <label><span>لغة القائمة</span>
@@ -62,7 +105,13 @@
           <label><span>العملة</span>
             <select id="f-cur"><option>LYD</option><option>USD</option><option>EUR</option><option>TND</option></select></label>
         </div>
-        <label><span>رابط القائمة</span>
+        <div class="mk-two">
+          <div><span class="lbl">لون القائمة</span>
+            <div class="mk-color"><input type="color" id="f-color" value="#1f5a85" aria-label="لون القائمة"><button class="btn btn-ghost" id="color-reset" type="button">اللون الافتراضي</button></div></div>
+          <div><span class="lbl">شعار المحل (بجانب الاسم)</span>
+            <div class="mk-logo-row"><img id="logo-prev" class="mk-logo-prev" alt="" hidden><button class="btn btn-ghost" id="logo-btn" type="button">+ شعار</button><button class="btn btn-ghost" id="logo-del" type="button" hidden>حذف</button><input type="file" id="logo-file" accept="image/*" hidden></div></div>
+        </div>
+        <label id="slug-row"><span>رابط القائمة</span>
           <span class="mk-slug" dir="ltr"><i id="f-origin"></i>/m/<input id="f-slug" maxlength="40" spellcheck="false" autocapitalize="none" required></span>
         </label>
         <div class="mk-two">
@@ -75,7 +124,8 @@
       <button class="btn btn-ghost" id="add-cat" type="button">+ إضافة فئة</button>
 
       <div class="mk-pay">
-        <p id="price-line" class="form-note" hidden></p>
+        <p id="price-line" class="mk-total" hidden></p>
+        <p id="price-detail" class="form-note" hidden></p>
         <button class="btn" id="submit" type="submit">التالي: الدفع</button>
         <p class="form-note" id="note" role="alert"></p>
       </div>
@@ -88,8 +138,10 @@
   </div>
 </main>
 <script src="/config.js?v=2"></script>
-<script src="/supabase-lite.js?v=11"></script>
-<script src="/menu-render.js?v=2"></script>
-<script src="/create.js?v=3"></script>
+<script src="/supabase-lite.js?v=12"></script>
+<script src="/vendor/qrcode.js"></script>
+<script src="/menu-render.js?v=3"></script>
+<script src="/menu-invoice.js?v=1"></script>
+<script src="/create.js?v=4"></script>
 </body>
 </html>

@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css?v=9">
-<link rel="stylesheet" href="admin.css?v=13">
-<link rel="stylesheet" href="menu.css?v=4">
+<link rel="stylesheet" href="admin.css?v=14">
+<link rel="stylesheet" href="menu.css?v=5">
 </head>
 <body class="admin">
 <div class="bg" aria-hidden="true"></div>
@@ -48,6 +48,10 @@
       <img src="assets/mark.png?v=9" alt="" height="44">
       <span>AG Studio</span><small class="role">الإدارة</small>
     </a>
+    <button class="lang" id="export" type="button" title="تنزيل نسخة احتياطية من كل البيانات">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12m-5-5 5 5 5-5M5 20h14"/></svg>
+      <span>نسخة احتياطية</span>
+    </button>
     <button class="lang" id="logout" type="button">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/></svg>
       <span>خروج</span>
@@ -79,9 +83,10 @@
 <div id="print-root" aria-hidden="true"></div>
 
 <script src="config.js?v=10"></script>
-<script src="supabase-lite.js?v=11"></script>
+<script src="supabase-lite.js?v=12"></script>
 <script src="vendor/qrcode.js?v=9"></script>
-<script src="menu-render.js?v=2"></script>
-<script src="admin.js?v=12"></script>
+<script src="menu-render.js?v=3"></script>
+<script src="menu-invoice.js?v=1"></script>
+<script src="admin.js?v=13"></script>
 </body>
 </html>

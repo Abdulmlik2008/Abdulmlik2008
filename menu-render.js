@@ -2,10 +2,11 @@
 /* عرض القائمة (يُستخدم في المعاينة وفي الصفحة العامة).
    كل النصوص تدخل عبر textContent فقط — محتوى الزبائن لا يُفسَّر كـ HTML أبدًا. */
 (() => {
-  const LIMITS = { cats: 12, items: 40, title: 80, cat: 60, name: 80, price: 12, desc: 160 };
+  const LIMITS = { cats: 30, items: 60, title: 80, cat: 60, name: 80, price: 12, desc: 160 };
 
   /* مسار صورة الصنف داخل حاوية menu-images فقط: <uuid>/<اسم>.jpg — أي قيمة أخرى تُهمل */
   const IMG = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[a-z0-9]{8,24}\.jpg$/;
+  const THEME = /^#[0-9a-f]{6}$/;
   const imgUrl = (p) => String((window.AG_CONFIG || {}).SUPABASE_URL || "").replace(/\/+$/, "") + "/storage/v1/object/public/menu-images/" + p;
 
   const el = (tag, cls, text) => {
@@ -30,6 +31,22 @@
     })).filter((c) => c.items.length);
   }
 
+  /* السعر: الأساس + أصناف زائدة في كل فئة (كل 5 = 5 د.ل) + فئات زائدة (10 د.ل للفئة). يعيد بنود الحساب */
+  function priceLines(data) {
+    const c = window.AG_CONFIG || {};
+    const base = Number(c.MENU_PRICE) || 100, bc = c.MENU_BASE_CATS || 10, bi = c.MENU_BASE_ITEMS || 10;
+    const blk = c.MENU_EXTRA_ITEMS_BLOCK || 5, ifee = c.MENU_EXTRA_ITEMS_FEE || 5, cfee = c.MENU_EXTRA_CAT_FEE || 10;
+    const lines = [{ label: "نشر القائمة (حتى " + bc + " فئات × " + bi + " أصناف)", amount: base }];
+    clean(data).forEach((cat, i) => {
+      const nm = cat.name || String(i + 1);
+      if (i >= bc) lines.push({ label: "فئة إضافية: " + nm, amount: cfee });
+      const extra = Math.max(0, cat.items.length - bi);
+      if (extra) lines.push({ label: "أصناف إضافية في «" + nm + "» (" + extra + ")", amount: Math.ceil(extra / blk) * ifee });
+    });
+    return lines;
+  }
+  const price = (data) => priceLines(data).reduce((a, l) => a + l.amount, 0);
+
   function slugify(text) {
     const s = String(text || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30).replace(/-+$/g, "");
     if (s.length >= 3) return s;
@@ -43,7 +60,16 @@
     root.replaceChildren();
     root.dir = en ? "ltr" : "rtl";
     root.lang = en ? "en" : "ar";
-    root.append(el("h2", "mk-title", str(m.title, LIMITS.title) || (en ? "Your menu" : "قائمتك")));
+    const theme = THEME.test(m.theme) ? m.theme : "";
+    root.style.setProperty("--mk-accent", theme || "#1f5a85");
+    const head = el("div", "mk-head");
+    if (IMG.test(m.logo)) {
+      const lg = el("img", "mk-logo");
+      lg.src = imgUrl(m.logo); lg.alt = ""; lg.width = 64; lg.height = 64;
+      head.append(lg);
+    }
+    head.append(el("h2", "mk-title", str(m.title, LIMITS.title) || (en ? "Your menu" : "قائمتك")));
+    root.append(head);
     if (!cats.length) {
       root.append(el("p", "mk-empty", en ? "Add your first item to see the menu here." : "أضف أول صنف لتظهر قائمتك هنا."));
       return;
@@ -74,5 +100,5 @@
     }
   }
 
-  window.AGMenu = { IMG, LIMITS, clean, slugify, render, str };
+  window.AGMenu = { IMG, THEME, price, priceLines, LIMITS, clean, slugify, render, str };
 })();

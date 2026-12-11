@@ -138,7 +138,7 @@ async function loadAll() {
     DB.select("payments", "select=*&order=paid_at.desc,created_at.desc&limit=5000"),
     DB.select("expenses", "select=*&order=spent_at.desc,created_at.desc&limit=5000"),
     DB.select("invoices", "select=*&order=created_at.desc&limit=2000"),
-    DB.select("menus", "select=id,created_at,slug,title,customer_name,phone,status,claims,claimed_at,decided_at,amount,paid_at&order=created_at.desc&limit=2000")
+    DB.select("menus", "select=id,created_at,slug,title,customer_name,phone,status,claims,claimed_at,decided_at,amount,paid_at,parent_id,amount_due,invoice_id&order=created_at.desc&limit=2000")
   ]);
   Object.assign(S, { orders, projects, payments, expenses, invoices, menus });
 }
@@ -277,7 +277,8 @@ function transferCard(m) {
       repeat ? h("span", { class: "chip hot", text: "تواصل معه" }) : null),
     h("div", { class: "row" }, h("span", { text: m.customer_name || "—" }),
       h("a", { class: "phone", href: "tel:+" + waNumber(m.phone), dir: "ltr", text: m.phone || "—" })),
-    h("div", {}, h("span", { class: "chip navy", text: `${cfg.MENU_PRICE || ""} ${cfg.MENU_CURRENCY || ""}` }),
+    h("div", {}, h("span", { class: "chip navy", text: `${m.amount_due != null ? num(m.amount_due) : cfg.MENU_PRICE || ""} ${cfg.MENU_CURRENCY || ""}` }),
+      h("span", { class: "chip " + (m.parent_id ? "warn" : ""), text: m.parent_id ? "إضافة أصناف إلى «" + ((S.menus.find((x) => x.id === m.parent_id) || {}).title || "قائمة سابقة") + "»" : "قائمة جديدة" }),
       m.claims ? h("span", { class: "chip", text: `المحاولة ${m.claims}` }) : null,
       h("span", { class: "time", text: ` ${fmtTime(m.claimed_at || m.created_at)} · ${fmtDate(localDay(m.claimed_at || m.created_at))}` })),
     repeat ? h("p", { class: "details", text: "كرّر الضغط بعد الرفض — اتصل به وتفاهم معه." }) : null,
@@ -292,9 +293,42 @@ async function setMenuStatus(m, patch, msg) {
   });
 }
 async function approveTransfer(m) {
-  if (!(await confirmBox(`هل وصلت حوالة «${m.title}» إلى حسابك فعلًا؟ ستُنشر القائمة للعامة.`, "نعم، موافق"))) return;
-  const cfg = window.AG_CONFIG || {};
-  await setMenuStatus(m, { status: "paid", paid_at: new Date().toISOString(), amount: num(cfg.MENU_PRICE) || null, pay_currency: "LYD" }, "تم التفعيل، قائمة الزبون صارت منشورة.");
+  const AM = window.AGMenu, cfg = window.AG_CONFIG || {};
+  const loaded = await act(async () => {
+    const [f] = await DB.select("menus", `select=data,theme,logo,title,lang,currency&id=eq.${m.id}`);
+    const pf = m.parent_id ? (await DB.select("menus", `select=data&id=eq.${m.parent_id}`))[0] : null;
+    return { f, pf };
+  });
+  if (!loaded || !loaded.f) return;
+  const full = loaded.f, parentFull = loaded.pf;
+  const parent = m.parent_id ? S.menus.find((x) => x.id === m.parent_id) : null;
+  if (m.parent_id && (!parent || !parentFull)) { toast("القائمة الأصلية غير موجودة.", true); return; }
+  /* نحسب السعر بأنفسنا ولا نثق بالمبلغ الذي أرسله المتصفح */
+  const amount = Math.max(0, AM.price(full.data) - (parentFull ? AM.price(parentFull.data) : 0));
+  const claimed = m.amount_due != null ? num(m.amount_due) : null;
+  const warn = claimed != null && Math.abs(claimed - amount) > 0.01 ? `\n\nتنبيه: المبلغ الذي ظهر للزبون ${claimed} يختلف عن المحسوب ${amount}. سيُصدر على المحسوب.` : "";
+  const msg = `هل وصلت حوالة «${m.title}» بمبلغ ${amount} ${cfg.MENU_CURRENCY || ""} إلى حسابك فعلًا؟ ` + (parent ? "ستُضاف الأصناف إلى قائمته المنشورة." : "ستُنشر القائمة للعامة.") + " وستُصدر له فاتورة بختمنا." + warn;
+  if (!(await confirmBox(msg, "نعم، موافق"))) return;
+  await act(async () => {
+    const now = new Date().toISOString(), today = todayStr();
+    const lines = parentFull
+      ? [{ label: "إضافة أصناف إلى قائمة «" + parent.title + "»", amount }]
+      : AM.priceLines(full.data);
+    const inv = await DB.insert("invoices", { kind: "client", data: {
+      issued_on: today,
+      client: { name: m.customer_name, phone: m.phone },
+      project: { title: m.title, currency: "LYD" },
+      totals: { price: amount, paid: amount, remaining: 0, currency: "LYD" },
+      stamp: "paid",
+      menu: { kind: parent ? "addon" : "new", title: m.title, slug: parent ? parent.slug : m.slug, lines }
+    } });
+    S.invoices.unshift(inv);
+    if (m.parent_id) await DB.update("menus", m.parent_id, { data: full.data, theme: full.theme, logo: full.logo, lang: full.lang, currency: full.currency });
+    Object.assign(m, await DB.update("menus", m.id, { status: "paid", paid_at: now, decided_at: now, amount, pay_currency: "LYD", invoice_id: inv.id }));
+    delete m.data;
+    updateBadge(); ANIM = false; renderCurrent();
+    toast(parent ? "تمت إضافة الأصناف وصدرت الفاتورة." : "تم التفعيل، القائمة منشورة وصدرت الفاتورة.");
+  });
 }
 async function rejectTransfer(m) {
   if (await confirmBox(`رفض حوالة «${m.title}»؟ سيرى الزبون أنها لم تصل ويمكنه المحاولة مرة أخرى.`, "رفض", true))
@@ -306,7 +340,7 @@ async function deleteMenu(m) {
 }
 async function previewMenu(m) {
   await act(async () => {
-    const [row] = await DB.select("menus", `select=title,lang,currency,data&id=eq.${m.id}`);
+    const [row] = await DB.select("menus", `select=title,lang,currency,data,theme,logo&id=eq.${m.id}`);
     const box = h("article", { class: "mk-card" });
     window.AGMenu.render(box, row);
     openModal("معاينة القائمة", box, true);
@@ -700,7 +734,8 @@ function showSheet(title, sheet) {
     if (avail > 0 && avail < 794) sheet.style.setProperty("zoom", String(avail / 794));
   });
 }
-const openInvoice = (inv) => showSheet(`${inv.kind === "client" ? "فاتورة" : "فاتورة داخلية"} ${inv.number}`, inv.kind === "client" ? sheetClient(inv) : sheetInternal(inv));
+const openInvoice = (inv) => showSheet(`${inv.kind === "client" ? "فاتورة" : "فاتورة داخلية"} ${inv.number}`,
+  inv.data && inv.data.menu ? window.AGInvoice.build(inv) : inv.kind === "client" ? sheetClient(inv) : sheetInternal(inv));
 const openReceiptSheet = (x, p) => showSheet("وصل قبض R-" + String(x.receipt_no).padStart(4, "0"), sheetReceipt(x, p));
 
 function printSheet(sheet) {
@@ -860,6 +895,18 @@ async function forceLogout(note) {
   showLogin(note);
 }
 ["pointerdown", "keydown", "scroll", "touchstart"].forEach((ev) => addEventListener(ev, () => { lastActive = Date.now(); }, { passive: true }));
+/* نسخة احتياطية: تجلب كل الجداول من القاعدة وتنزّلها ملفًا واحدًا على جهازك */
+const exportBtn = $("#export");
+if (exportBtn) exportBtn.addEventListener("click", () => act(async () => {
+  const T = ["orders", "projects", "payments", "expenses", "invoices", "menus"];
+  const rows = await Promise.all(T.map((t) => DB.select(t, "select=*&order=created_at.asc&limit=100000")));
+  const data = { app: "ag-studio", exported_at: new Date().toISOString() };
+  T.forEach((t, i) => { data[t] = rows[i]; });
+  const a = h("a", { href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" })), download: `ag-studio-backup-${todayStr()}.json` });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  toast(`تم تنزيل النسخة (${T.map((t, i) => rows[i].length).reduce((x, y) => x + y, 0)} سجل).`);
+}));
 $("#logout").addEventListener("click", () => forceLogout("تم تسجيل الخروج."));
 
 $("#login-form").addEventListener("submit", async (e) => {
