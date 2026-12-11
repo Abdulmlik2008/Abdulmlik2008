@@ -350,3 +350,267 @@ returns boolean language sql security definer set search_path = public, storage 
     (select count(*) from storage.objects where bucket_id = 'menu-images' and name like split_part(p_name, '/', 1) || '/%') < 40
     and (select count(*) from storage.objects where bucket_id = 'menu-images' and created_at > now() - interval '1 hour') < 300;
 $$;
+
+-- ═════════════════════════════════════════════════════════════════════
+--  10) مركز الموظفين والمهام (المكتب الافتراضي)
+--  إضافات فقط: لا يغيّر الجداول القائمة. كل الجداول للمسؤول فقط (RLS) ولا شيء للزائر.
+--  ملاحظة: يفترض أن الأقسام 1–9 أعلاه نُفّذت (يعتمد على orders وprojects وis_admin).
+-- ═════════════════════════════════════════════════════════════════════
+
+-- الأدوار/الموظفون: صف واحد لكل دور. الاسم فارغ حتى تضيفه من الواجهة (لا أسماء حقيقية هنا).
+create table if not exists public.employees (
+  id         uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  role_key   text not null unique check (role_key in ('owner', 'web', 'cyber', 'ops', 'price_lists', 'hr', 'students')),
+  title      text not null check (char_length(btrim(title)) between 1 and 80),
+  name       text not null default '' check (char_length(name) <= 120),
+  summary    text not null default '' check (char_length(summary) <= 600),
+  duties     text not null default '' check (char_length(duties) <= 3000),
+  policy     text not null default '' check (char_length(policy) <= 2000)
+);
+
+-- المهام
+create table if not exists public.tasks (
+  id          uuid primary key default gen_random_uuid(),
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now(),
+  title       text not null check (char_length(btrim(title)) between 1 and 160),
+  description text not null default '' check (char_length(description) <= 4000),
+  order_id    uuid references public.orders (id) on delete set null,
+  project_id  uuid references public.projects (id) on delete set null,
+  employee_id uuid references public.employees (id) on delete set null,
+  due_date    date,
+  priority    text not null default 'medium' check (priority in ('low', 'medium', 'high', 'urgent')),
+  -- «متأخرة» ليست حالة مخزّنة: تُحسب من due_date (انظر الواجهة)
+  status      text not null default 'new' check (status in ('new', 'in_progress', 'waiting_info', 'in_review', 'completed')),
+  waiting_for text not null default '' check (char_length(waiting_for) <= 1000),
+  review_note text not null default '' check (char_length(review_note) <= 2000),
+  reply_draft text not null default '' check (char_length(reply_draft) <= 2000),   -- مسودة رد للزبون: لا تُرسل تلقائيًا أبدًا
+  completed_at timestamptz,
+  -- تفويض مالك النظام (يُفرض على مهام الأمن السيبراني)
+  auth_confirmed_at timestamptz,
+  auth_scope  text not null default '' check (char_length(auth_scope) <= 500),
+  auth_note   text not null default '' check (char_length(auth_note) <= 1000),
+  created_by  uuid default auth.uid()
+);
+create index if not exists tasks_status_due_idx on public.tasks (status, due_date);
+create index if not exists tasks_order_idx      on public.tasks (order_id);
+create index if not exists tasks_employee_idx   on public.tasks (employee_id);
+
+-- سجل التحديثات (للإضافة فقط: لا تعديل ولا حذف إلا بحذف المهمة نفسها)
+create table if not exists public.task_updates (
+  id              uuid primary key default gen_random_uuid(),
+  created_at      timestamptz not null default now(),
+  task_id         uuid not null references public.tasks (id) on delete cascade,
+  actor           uuid default auth.uid(),
+  for_employee_id uuid references public.employees (id) on delete set null,  -- «نيابةً عن» (الموظفون بلا حسابات)
+  kind            text not null check (kind in ('created', 'status', 'assignee', 'priority', 'due', 'title', 'authorization', 'note', 'review', 'link', 'file')),
+  from_value      text not null default '' check (char_length(from_value) <= 300),
+  to_value        text not null default '' check (char_length(to_value) <= 300),
+  note            text not null default '' check (char_length(note) <= 2000)
+);
+create index if not exists task_updates_task_idx on public.task_updates (task_id, created_at);
+
+-- روابط وملفات وتسليمات نهائية ومعالم المهمة
+create table if not exists public.task_items (
+  id           uuid primary key default gen_random_uuid(),
+  created_at   timestamptz not null default now(),
+  task_id      uuid not null references public.tasks (id) on delete cascade,
+  kind         text not null check (kind in ('link', 'file', 'deliverable', 'milestone')),
+  title        text not null check (char_length(btrim(title)) between 1 and 160),
+  url          text not null default '' check (url = '' or (url ~* '^https?://[^[:space:]]+$' and char_length(url) <= 500)),
+  storage_path text not null default '' check (storage_path = '' or storage_path ~ '^tasks/[0-9a-f-]{36}/[0-9a-f-]{36}(\.[a-z0-9]{1,8})?$'),
+  file_name    text not null default '' check (char_length(file_name) <= 200),
+  mime         text not null default '' check (char_length(mime) <= 100),
+  size_bytes   bigint check (size_bytes is null or size_bytes >= 0),
+  due_date     date,
+  done         boolean not null default false,
+  note         text not null default '' check (char_length(note) <= 1000)
+);
+create index if not exists task_items_task_idx on public.task_items (task_id);
+
+-- نتائج الفحص الأمني وتتبّع المعالجة
+create table if not exists public.task_findings (
+  id             uuid primary key default gen_random_uuid(),
+  created_at     timestamptz not null default now(),
+  updated_at     timestamptz not null default now(),
+  task_id        uuid not null references public.tasks (id) on delete cascade,
+  title          text not null check (char_length(btrim(title)) between 1 and 160),
+  severity       text not null default 'medium' check (severity in ('info', 'low', 'medium', 'high', 'critical')),
+  description    text not null default '' check (char_length(description) <= 2000),
+  recommendation text not null default '' check (char_length(recommendation) <= 2000),
+  remediation    text not null default 'open' check (remediation in ('open', 'in_progress', 'fixed', 'accepted'))
+);
+create index if not exists task_findings_task_idx on public.task_findings (task_id);
+
+-- ملفات مرجعية للأقسام (قوالب، أمثلة، سياسات). تُعرض فقط في الأقسام المذكورة في role_keys.
+create table if not exists public.reference_files (
+  id            uuid primary key default gen_random_uuid(),
+  created_at    timestamptz not null default now(),
+  title         text not null check (char_length(btrim(title)) between 1 and 160),
+  description   text not null default '' check (char_length(description) <= 600),
+  kind          text not null default 'other' check (kind in ('template', 'example', 'policy', 'other')),
+  role_keys     text[] not null default '{}'
+                check (role_keys <@ array['owner', 'web', 'cyber', 'ops', 'price_lists', 'hr', 'students']::text[]),
+  customer_data boolean not null default false,   -- يحوي بيانات/أعمال زبون: يُعرض بشارة خصوصية
+  storage_path  text not null check (storage_path ~ '^refs/[0-9a-f-]{36}(\.[a-z0-9]{1,8})?$'),
+  file_name     text not null default '' check (char_length(file_name) <= 200),
+  mime          text not null default '' check (char_length(mime) <= 100),
+  size_bytes    bigint check (size_bytes is null or size_bytes >= 0)
+);
+
+-- ───────── الأدوار السبعة (إعدادات لا بيانات أشخاص؛ لا تُستبدل عند إعادة التشغيل) ─────────
+insert into public.employees (role_key, title, summary, duties, policy) values
+('owner', 'المالك / المدير',
+ 'يشرف على العمل والنتائج.',
+ E'يوزّع الطلبات والمهام الواردة على الموظفين.\nيراجع النتائج النهائية ويعتمدها أو يطلب تعديلها.\nيطّلع على كل الموظفين والطلبات والمهام والتقارير.', ''),
+('web', 'تطوير وإدارة المواقع',
+ 'يبني المواقع ويجهّزها ويشغّلها بحسب المعلومات والبيانات المقدَّمة.',
+ E'يبني الموقع ويجهّزه ويشغّله بحسب المعلومات والبيانات المقدَّمة.\nيستعين بالقوالب والمشاريع السابقة كمرجع لسير العمل.\nيحدّث حالة المهمة ويحدد المعلومات أو الملفات الناقصة لإنهاء العمل.', ''),
+('cyber', 'الأمن السيبراني',
+ 'يقيّم المواقع والأنظمة المصرَّح للشركة باختبارها.',
+ E'يقيّم المواقع والأنظمة المصرَّح للشركة باختبارها فقط.\nيوثّق النتائج والمخاطر والتوصيات.\nيتابع المعالجة حتى الإغلاق.',
+ 'لا يُنفَّذ أي تقييم أو اختبار أمني إلا بتفويض صريح من مالك النظام. سجّل نطاق التفويض وتاريخه في المهمة قبل البدء؛ ولن يسمح النظام ببدء مهمة أمنية بدونه.'),
+('ops', 'العمليات والإدارة',
+ 'ينظّم العمل اليومي والعمليات الروتينية.',
+ E'ينظّم العمل اليومي والعمليات الروتينية.\nيدير جداول Excel والبيانات التشغيلية والمواعيد.\nينسّق بين أعضاء الفريق.', ''),
+('price_lists', 'قوائم الأسعار',
+ 'ينشئ قوائم الأسعار وينظّمها ويحدّثها.',
+ E'ينشئ قوائم الأسعار وينظّمها ويحدّثها.\nيستعين بالقالب والأمثلة السابقة كمرجع.\nيعرض تاريخ آخر تحديث ويدعم المراجعة والاعتماد.', ''),
+('hr', 'الموارد البشرية',
+ 'يتابع أداء الفريق وتقدّم المهام من البيانات المسجّلة في النظام.',
+ E'يتابع أداء الفريق وتقدّم المهام اعتمادًا على البيانات المسجّلة في النظام فقط.\nيُعدّ تقارير يومية وأسبوعية عن المنجز والمتأخر والمعوّقات.', ''),
+('students', 'مشاريع الطلاب',
+ 'ينظّم طلبات مشاريع الطلاب ومراحلها وجداولها وتسليماتها.',
+ E'ينظّم طلبات مشاريع الطلاب ومراحلها وجداولها وتسليماتها.\nيلتزم بمتطلبات النزاهة الأكاديمية وسياسات الشركة.',
+ 'النزاهة الأكاديمية: نقدّم تنظيمًا وإرشادًا ودعمًا تعليميًا ولا نسلّم عملًا يُقدَّم على أنه من إنجاز الطالب بما يخالف لوائح جامعته. راجع سياسات الشركة قبل قبول أي مشروع.')
+on conflict (role_key) do nothing;
+
+-- ───────── تحديث التواريخ + فرض بوابة التفويض الأمني قبل الحفظ ─────────
+create or replace function public.tasks_before() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare rk text;
+begin
+  new.updated_at := now();
+  if new.status = 'completed' then
+    new.completed_at := coalesce(new.completed_at, now());
+  else
+    new.completed_at := null;
+  end if;
+  -- مهام الأمن السيبراني: لا تبدأ ولا تُراجَع ولا تكتمل بلا تفويض مسجَّل من مالك النظام
+  if new.employee_id is not null and new.status in ('in_progress', 'in_review', 'completed') then
+    select role_key into rk from public.employees where id = new.employee_id;
+    if rk = 'cyber' and (new.auth_confirmed_at is null or char_length(btrim(new.auth_scope)) = 0) then
+      raise exception 'authorization_required' using errcode = 'P0001';
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists tasks_before on public.tasks;
+create trigger tasks_before before insert or update on public.tasks
+  for each row execute function public.tasks_before();
+
+-- ───────── سجل التحديثات التلقائي: من غيّر ماذا ومتى (بهوية المستخدم من الجلسة) ─────────
+create or replace function public.tasks_audit() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare a text; b text;
+begin
+  if tg_op = 'INSERT' then
+    insert into public.task_updates (task_id, kind, to_value) values (new.id, 'created', left(new.title, 300));
+    return new;
+  end if;
+  if new.status is distinct from old.status then
+    insert into public.task_updates (task_id, kind, from_value, to_value) values (new.id, 'status', old.status, new.status);
+  end if;
+  if new.employee_id is distinct from old.employee_id then
+    select title into a from public.employees where id = old.employee_id;
+    select title into b from public.employees where id = new.employee_id;
+    insert into public.task_updates (task_id, kind, from_value, to_value) values (new.id, 'assignee', coalesce(a, ''), coalesce(b, ''));
+  end if;
+  if new.priority is distinct from old.priority then
+    insert into public.task_updates (task_id, kind, from_value, to_value) values (new.id, 'priority', old.priority, new.priority);
+  end if;
+  if new.due_date is distinct from old.due_date then
+    insert into public.task_updates (task_id, kind, from_value, to_value) values (new.id, 'due', coalesce(old.due_date::text, ''), coalesce(new.due_date::text, ''));
+  end if;
+  if new.title is distinct from old.title then
+    insert into public.task_updates (task_id, kind, from_value, to_value) values (new.id, 'title', left(old.title, 300), left(new.title, 300));
+  end if;
+  if new.auth_confirmed_at is distinct from old.auth_confirmed_at or new.auth_scope is distinct from old.auth_scope then
+    insert into public.task_updates (task_id, kind, to_value, note) values (new.id, 'authorization', case when new.auth_confirmed_at is null then 'revoked' else 'confirmed' end, left(new.auth_scope, 300));
+  end if;
+  return new;
+end $$;
+drop trigger if exists tasks_audit on public.tasks;
+create trigger tasks_audit after insert or update on public.tasks
+  for each row execute function public.tasks_audit();
+
+create or replace function public.touch_updated_at() returns trigger
+language plpgsql set search_path = public as $$
+begin new.updated_at := now(); return new; end $$;
+drop trigger if exists employees_touch on public.employees;
+create trigger employees_touch before update on public.employees for each row execute function public.touch_updated_at();
+drop trigger if exists task_findings_touch on public.task_findings;
+create trigger task_findings_touch before update on public.task_findings for each row execute function public.touch_updated_at();
+
+-- ───────── مراجعة المالك: اعتماد أو طلب تعديل (ذرّية، للمسؤول فقط، من حالة «قيد المراجعة» فقط) ─────────
+create or replace function public.review_task(p_id uuid, p_decision text, p_note text default '') returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare t public.tasks; n text := left(coalesce(btrim(p_note), ''), 2000);
+begin
+  if not public.is_admin() then raise exception 'forbidden' using errcode = '42501'; end if;
+  if p_decision not in ('approve', 'revise') then raise exception 'bad_decision' using errcode = 'P0001'; end if;
+  select * into t from public.tasks where id = p_id for update;
+  if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
+  if t.status <> 'in_review' then raise exception 'not_in_review' using errcode = 'P0001'; end if;
+  if p_decision = 'revise' and n = '' then raise exception 'note_required' using errcode = 'P0001'; end if;
+  update public.tasks
+     set status = case when p_decision = 'approve' then 'completed' else 'in_progress' end, review_note = n
+   where id = p_id returning * into t;
+  insert into public.task_updates (task_id, kind, to_value, note) values (p_id, 'review', p_decision, n);
+  return jsonb_build_object('ok', true, 'status', t.status);
+end $$;
+revoke all on function public.review_task(uuid, text, text) from public;
+grant execute on function public.review_task(uuid, text, text) to authenticated;
+revoke all on function public.tasks_before(), public.tasks_audit(), public.touch_updated_at() from public;
+
+-- ───────── الصلاحيات وRLS: للمسؤول فقط، ولا شيء للزائر (anon) ─────────
+grant select, update on public.employees to authenticated;
+grant select, insert, update, delete on public.tasks, public.task_items, public.task_findings, public.reference_files to authenticated;
+grant select, insert on public.task_updates to authenticated;
+
+alter table public.employees       enable row level security;
+alter table public.tasks           enable row level security;
+alter table public.task_updates    enable row level security;
+alter table public.task_items      enable row level security;
+alter table public.task_findings   enable row level security;
+alter table public.reference_files enable row level security;
+
+drop policy if exists "admin full access" on public.employees;
+create policy "admin full access" on public.employees for all to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "admin full access" on public.tasks;
+create policy "admin full access" on public.tasks for all to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "admin full access" on public.task_updates;
+create policy "admin full access" on public.task_updates for all to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "admin full access" on public.task_items;
+create policy "admin full access" on public.task_items for all to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "admin full access" on public.task_findings;
+create policy "admin full access" on public.task_findings for all to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "admin full access" on public.reference_files;
+create policy "admin full access" on public.reference_files for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- ───────── حاوية الملفات الخاصة (مراجع الأقسام وملفات المهام): بلا قراءة عامة، المسؤول فقط ─────────
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('staff-files', 'staff-files', false, 20971520, array[
+  'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf', 'text/html', 'text/plain', 'text/csv',
+  'application/zip', 'application/json', 'application/msword', 'application/vnd.ms-excel', 'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation'])
+on conflict (id) do update set public = false, file_size_limit = 20971520, allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "admin staff files" on storage.objects;
+create policy "admin staff files" on storage.objects for all to authenticated
+  using (bucket_id = 'staff-files' and public.is_admin())
+  with check (bucket_id = 'staff-files' and public.is_admin());

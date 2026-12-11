@@ -15,7 +15,7 @@ const CATS = { hosting: "استضافة ودومين", ads: "إعلانات", to
 const CURS = { LYD: "د.ل", USD: "$" };
 const IDLE_MS = 20 * 60 * 1000;
 
-const S = { orders: [], projects: [], payments: [], expenses: [], invoices: [], menus: [] };
+const S = { orders: [], projects: [], payments: [], expenses: [], invoices: [], menus: [], employees: [], tasks: [], refs: [], office: { ready: false, error: "" } };
 const UI = { filter: "new", stage: 1, search: "", month: "all", view: "orders", tf: "pending" };
 let ANIM = true;
 
@@ -141,8 +141,24 @@ async function loadAll() {
     DB.select("menus", "select=id,created_at,slug,title,customer_name,phone,status,claims,claimed_at,decided_at,amount,paid_at,parent_id,amount_due,invoice_id&order=created_at.desc&limit=2000")
   ]);
   Object.assign(S, { orders, projects, payments, expenses, invoices, menus });
+  await loadOffice();
 }
-const sig = () => JSON.stringify([S.orders, S.projects, S.payments, S.expenses, S.invoices, S.menus]);
+/* مركز الموظفين: جداوله إضافية؛ إن لم تُنشأ بعد (404) يعمل باقي اللوحة كالمعتاد ويظهر إشعار في تبويباته فقط */
+async function loadOffice() {
+  try {
+    const [employees, tasks, refs] = await Promise.all([
+      DB.select("employees", "select=*&order=created_at.asc&limit=100"),
+      DB.select("tasks", "select=*&order=created_at.desc&limit=5000"),
+      DB.select("reference_files", "select=*&order=created_at.desc&limit=2000")
+    ]);
+    Object.assign(S, { employees, tasks, refs, office: { ready: true, error: "" } });
+  } catch (e) {
+    if (e && e.status === 401) throw e;
+    if (e && e.status === 404) { Object.assign(S, { employees: [], tasks: [], refs: [], office: { ready: false, error: "" } }); return; }
+    if (!S.office.ready) S.office = { ready: false, error: errText(e) };   // خطأ عابر بعد نجاح سابق: نُبقي البيانات الحالية
+  }
+}
+const sig = () => JSON.stringify([S.orders, S.projects, S.payments, S.expenses, S.invoices, S.menus, S.employees, S.tasks, S.refs, S.office]);
 
 function updateBadge() {
   const n = S.orders.filter((o) => o.status === "new").length;
@@ -150,6 +166,8 @@ function updateBadge() {
   b.hidden = n === 0; b.textContent = n;
   const t = S.menus.filter((m) => m.status === "pending").length, bt = $("#badge-transfers");
   bt.hidden = t === 0; bt.textContent = t;
+  const bk = $("#badge-tasks");
+  if (bk) { const k = window.AGX && S.office.ready ? AGX.reviewCount() : 0; bk.hidden = k === 0; bk.textContent = k; bk.title = "مهام بانتظار مراجعتك"; }
   document.title = (n + t ? `(${n + t}) ` : "") + "AG Studio — لوحة الإدارة";
 }
 
@@ -192,12 +210,14 @@ function orderCard(o) {
   } else if (o.status === "rejected") {
     buttons.push(btn("استرجاع", "plain sm", () => setOrderStatus(o, "new")), btn("حذف", "ghost-danger sm", () => deleteOrder(o)));
   }
+  const linked = window.AGX && AGX.orderTasks ? AGX.orderTasks(o, buttons) : null;
   buttons.push(h("a", { class: "btn plain sm", href: waHref(o.phone, greet), target: "_blank", rel: "noopener noreferrer", text: "واتساب" }));
   return h("article", { class: "card ocard" },
     h("div", { class: "row" }, h("h3", { text: o.name }), h("span", { class: "chip " + (o.source === "whatsapp" ? "wa" : ""), text: o.source === "whatsapp" ? "واتساب" : "الموقع" })),
     h("div", { class: "row" }, h("a", { class: "phone", href: "tel:" + waNumber(o.phone).replace(/^/, "+"), dir: "ltr", text: o.phone }), h("span", { class: "time", text: `${fmtTime(o.created_at)} · ${fmtDate(localDay(o.created_at))}` })),
     h("div", {}, h("span", { class: "chip navy", text: o.service })),
     o.details ? h("p", { class: "details", text: o.details }) : null,
+    linked,
     h("div", { class: "btns" }, buttons));
 }
 
@@ -830,7 +850,13 @@ async function deleteExpense(x) {
 }
 
 /* ───────────────────────── التنقل بين الأقسام ───────────────────────── */
+/* مركز الموظفين (office.js / tasks.js / reports.js): يستقبل أدوات اللوحة عبر سياق صريح بدل الاعتماد على نطاق عام ضمني */
+const redraw = () => { ANIM = false; updateBadge(); renderCurrent(); };
+if (window.AGX) {
+  AGX.ctx = { h, DB, S, UI, act, toast, openModal, closeModal, confirmBox, field, sel, btn, empty, head, rv, redraw, clean, localDay, fmtDate, fmtTime, waHref };
+}
 const VIEWS = { orders: renderOrders, transfers: renderTransfers, projects: renderProjects, receipts: renderReceipts, invoices: renderInvoices, finance: renderFinance };
+if (window.AGX && AGX.renderOffice) Object.assign(VIEWS, { office: AGX.renderOffice, tasks: AGX.renderTasks, reports: AGX.renderReports });
 const sweep = $(".sweep");
 
 function renderCurrent() {
@@ -841,8 +867,9 @@ function renderCurrent() {
   if (!ANIM) scrollTo(0, y);
 }
 function route() {
-  const name = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : "orders";
-  UI.view = name;
+  const [base, sub] = location.hash.slice(1).split("/");
+  const name = VIEWS[base] ? base : "orders";
+  UI.view = name; UI.sub = VIEWS[base] && sub ? sub : "";
   document.querySelectorAll(".view").forEach((v) => { const on = v.dataset.view === name; v.hidden = !on; v.classList.remove("enter"); if (on) { void v.offsetWidth; v.classList.add("enter"); } });
   document.querySelectorAll(".tabs a").forEach((t) => { if (t.dataset.view === name) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); });
   ANIM = true; renderCurrent(); ANIM = false;
@@ -890,7 +917,7 @@ async function forceLogout(note) {
   clearInterval(pollT); clearInterval(idleT);
   closeModal();
   await DB.signOut();
-  Object.assign(S, { orders: [], projects: [], payments: [], expenses: [], invoices: [], menus: [] });
+  Object.assign(S, { orders: [], projects: [], payments: [], expenses: [], invoices: [], menus: [], employees: [], tasks: [], refs: [], office: { ready: false, error: "" } });
   document.querySelectorAll(".view").forEach((v) => v.replaceChildren());
   showLogin(note);
 }
@@ -899,6 +926,7 @@ async function forceLogout(note) {
 const exportBtn = $("#export");
 if (exportBtn) exportBtn.addEventListener("click", () => act(async () => {
   const T = ["orders", "projects", "payments", "expenses", "invoices", "menus"];
+  if (S.office.ready) T.push("employees", "tasks", "task_updates", "task_items", "task_findings", "reference_files");
   const rows = await Promise.all(T.map((t) => DB.select(t, "select=*&order=created_at.asc&limit=100000")));
   const data = { app: "ag-studio", exported_at: new Date().toISOString() };
   T.forEach((t, i) => { data[t] = rows[i]; });

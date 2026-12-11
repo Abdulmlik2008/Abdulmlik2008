@@ -7,7 +7,10 @@
   const key = String(cfg.SUPABASE_ANON_KEY || "");
   const configured = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(base) && key.length > 20;
 
-  const TABLES = new Set(["orders", "projects", "payments", "expenses", "invoices", "menus"]);
+  const TABLES = new Set(["orders", "projects", "payments", "expenses", "invoices", "menus",
+    "employees", "tasks", "task_updates", "task_items", "task_findings", "reference_files"]);
+  const RPCS = new Set(["review_task"]);                     /* دوال RPC المسموح باستدعائها من لوحة الإدارة */
+  const FILE_PATH = /^(refs|tasks)\/[0-9a-f-]{36}(\/[0-9a-f-]{36})?(\.[a-z0-9]{1,8})?$/;   /* مسارات حاوية staff-files */
   const SLUG = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
   const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const SKEY = "ag-admin-session";
@@ -108,8 +111,42 @@
     return path;
   }
 
+  /* حاوية staff-files خاصة: كل العمليات بجلسة المسؤول فقط (سياسات Storage تمنع غيره)، والتنزيل عبر رابط موقّع قصير العمر */
+  async function staffFile(method, path, extra) {
+    if (!configured) throw new Error("not configured");
+    if (!FILE_PATH.test(String(path))) throw new Error("مسار ملف غير صالح");
+    const r = await fetch(base + extra.prefix + path, {
+      method, body: extra.body, credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store",
+      headers: { apikey: key, Authorization: "Bearer " + (await token()), ...(extra.headers || {}) }
+    });
+    if (!r.ok) {
+      let msg = "";
+      try { msg = (await r.json()).message || ""; } catch (_) { /* لا نص */ }
+      throw Object.assign(new Error(msg || "ملفات: HTTP " + r.status), { status: r.status });
+    }
+    return r;
+  }
+
   window.AGDB = {
     configured,
+    /* دالة قاعدة بيانات بجلسة المسؤول (من قائمة RPCS فقط) */
+    async rpc(fn, args) {
+      if (!RPCS.has(fn)) throw new Error("دالة غير معروفة");
+      return api("/rest/v1/rpc/" + fn, { method: "POST", body: args || {}, token: await token() });
+    },
+    async uploadStaffFile(path, blob, contentType) {
+      await staffFile("POST", path, { prefix: "/storage/v1/object/staff-files/", body: blob, headers: { "Content-Type": contentType || "application/octet-stream", "x-upsert": "false" } });
+      return path;
+    },
+    async signStaffFile(path, fileName) {
+      const r = await staffFile("POST", path, { prefix: "/storage/v1/object/sign/staff-files/", body: JSON.stringify({ expiresIn: 120 }), headers: { "Content-Type": "application/json" } });
+      const d = await r.json();
+      if (!d || !d.signedURL) throw new Error("تعذّر إنشاء رابط التنزيل");
+      return base + "/storage/v1" + d.signedURL + (fileName ? "&download=" + encodeURIComponent(fileName) : "");
+    },
+    async removeStaffFile(path) {
+      await staffFile("DELETE", path, { prefix: "/storage/v1/object/staff-files/" });
+    },
     hasSession: () => !!session,
     restore,
     async signIn(email, password, remember) {
