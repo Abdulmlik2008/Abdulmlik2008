@@ -1,7 +1,7 @@
 // تأكيد الدفع تلقائيًا: يستقبل Webhook من مزوّد الدفع (مهيّأ لـ Lemon Squeezy)،
 // يتحقق من التوقيع HMAC-SHA256، ثم يحوّل القائمة من draft إلى paid.
 // النشر:  supabase functions deploy payment-webhook --no-verify-jwt
-// الأسرار: supabase secrets set WEBHOOK_SECRET=... [MIN_AMOUNT_CENTS=500] [EXPECTED_VARIANT_ID=123]
+// الأسرار (كلها مطلوبة): supabase secrets set WEBHOOK_SECRET=... MIN_AMOUNT_CENTS=500 EXPECTED_VARIANT_ID=123
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -42,10 +42,12 @@ Deno.serve(async (req) => {
   const menuId = String(evt?.meta?.custom_data?.menu_id ?? "");
   if (!UUID.test(menuId)) return reply(200, "no menu_id");
 
+  // fail closed: without both secrets we never confirm a payment
   const variant = Deno.env.get("EXPECTED_VARIANT_ID");
-  if (variant && String(attrs.first_order_item?.variant_id ?? "") !== variant) return reply(200, "other product");
-  const minCents = Number(Deno.env.get("MIN_AMOUNT_CENTS") ?? "0");
-  if (Number(attrs.total ?? 0) < minCents) return reply(200, "amount too low");
+  const minCents = Number(Deno.env.get("MIN_AMOUNT_CENTS"));
+  if (!variant || !Number.isFinite(minCents) || minCents <= 0) return reply(500, "not configured");
+  if (String(attrs.first_order_item?.variant_id ?? "") !== variant) return reply(200, "other product");
+  if (!(Number(attrs.total) >= minCents)) return reply(200, "amount too low");
 
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false },
