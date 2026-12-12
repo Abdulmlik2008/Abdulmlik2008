@@ -1,0 +1,28 @@
+/* تبويب المساعد (جارفس) */
+.as-status { margin: .2rem 0 .8rem; }
+.as-set { margin-bottom: 1rem; padding: .8rem 1rem; }
+.as-set summary { cursor: pointer; font-weight: 800; color: var(--navy); }
+.as-grid { display: grid; gap: .8rem 1.2rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-top: .8rem; }
+.as-grid .form-actions { grid-column: 1 / -1; }
+.as-priv { margin-top: .8rem; font-size: .85rem; line-height: 1.7; }
+.as-box { padding: 1rem; display: grid; gap: .8rem; }
+.as-log { min-height: 260px; max-height: 56vh; overflow-y: auto; display: flex; flex-direction: column; gap: .6rem; padding: .2rem; scroll-behavior: smooth; }
+.asm { display: flex; }
+.asm.user { justify-content: flex-start; }
+.asm.ai { justify-content: flex-end; }
+.asm.sys { justify-content: center; }
+.asb { max-width: min(92%, 640px); padding: .6rem .95rem; border-radius: 16px; background: color-mix(in srgb, var(--blue2) 10%, #fff); border: 1px solid var(--line); overflow-wrap: anywhere; }
+.asm.user .asb { background: linear-gradient(135deg, var(--blue), var(--navy)); color: #fff; border-color: transparent; border-end-start-radius: 4px; }
+.asm.ai .asb { border-end-end-radius: 4px; }
+.asm.sys .asb { background: #fff8e8; border-color: #f1d9a0; font-size: .9rem; text-align: center; }
+.asm.sys .asb.bad { background: #fde7e5; border-color: #f0b3ad; color: #8e1b1b; }
+.as-en { margin: 0 0 .35rem; font-weight: 700; color: var(--navy); text-align: left; font-family: "Segoe UI", system-ui, sans-serif; line-height: 1.6; }
+.as-ar { margin: 0; line-height: 1.8; }
+.as-play { border: 0; background: transparent; cursor: pointer; font-size: 1rem; padding: 0 .3rem; }
+.as-act { margin-top: .6rem; padding-top: .5rem; border-top: 1px dashed var(--line); }
+.as-act p { margin: 0 0 .5rem; font-size: .92rem; }
+.as-bar { display: flex; gap: .5rem; flex-wrap: wrap; align-items: stretch; }
+.as-input { flex: 1 1 220px; min-width: 0; font: inherit; padding: .6rem .9rem; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); }
+.as-bar .btn { white-space: nowrap; }
+.as-hello { margin: auto; text-align: center; max-width: 34em; }
+#view-assistant .check { display: flex; align-items: center; gap: .4rem; }

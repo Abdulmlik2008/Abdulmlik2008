@@ -60,11 +60,11 @@ const paysOf = (id) => S.payments.filter((p) => p.project_id === id);
 const paidOf = (id) => paysOf(id).reduce((a, p) => a + num(p.amount), 0);
 const remOf = (p) => (p.price == null ? null : Math.max(0, num(p.price) - paidOf(p.id)));
 
-function toast(msg, bad) {
+function toast(msg, bad, ms) {
   const box = $("#toast");
   box.replaceChildren(h("div", { class: bad ? "err" : "", text: msg }));
   clearTimeout(toast.t);
-  toast.t = setTimeout(() => box.replaceChildren(), 3600);
+  toast.t = setTimeout(() => box.replaceChildren(), ms || 3600);
 }
 function errText(e) {
   if (!e) return "حدث خطأ غير متوقع.";
@@ -164,6 +164,7 @@ function updateBadge() {
   const n = S.orders.filter((o) => o.status === "new").length;
   const b = $("#badge-orders");
   b.hidden = n === 0; b.textContent = n;
+  document.title = (n ? `(${n}) ` : "") + "AG Studio — لوحة الإدارة";
   const t = S.menus.filter((m) => m.status === "pending").length, bt = $("#badge-transfers");
   bt.hidden = t === 0; bt.textContent = t;
   const bk = $("#badge-tasks");
@@ -853,10 +854,11 @@ async function deleteExpense(x) {
 /* مركز الموظفين (office.js / tasks.js / reports.js): يستقبل أدوات اللوحة عبر سياق صريح بدل الاعتماد على نطاق عام ضمني */
 const redraw = () => { ANIM = false; updateBadge(); renderCurrent(); };
 if (window.AGX) {
-  AGX.ctx = { h, DB, S, UI, act, toast, openModal, closeModal, confirmBox, field, sel, btn, empty, head, rv, redraw, clean, localDay, fmtDate, fmtTime, waHref };
+  AGX.ctx = { h, DB, S, UI, act, toast, acceptOrder, rejectOrder, openModal, closeModal, confirmBox, field, sel, btn, empty, head, rv, redraw, clean, localDay, fmtDate, fmtTime, waHref };
 }
 const VIEWS = { orders: renderOrders, transfers: renderTransfers, projects: renderProjects, receipts: renderReceipts, invoices: renderInvoices, finance: renderFinance };
 if (window.AGX && AGX.renderOffice) Object.assign(VIEWS, { office: AGX.renderOffice, tasks: AGX.renderTasks, reports: AGX.renderReports });
+if (window.AGX && AGX.renderAssistant) VIEWS.assistant = AGX.renderAssistant;
 const sweep = $(".sweep");
 
 function renderCurrent() {
@@ -896,23 +898,30 @@ async function enterApp() {
   updateBadge();
   lastActive = Date.now();
   clearInterval(pollT); clearInterval(idleT);
-  pollT = setInterval(silentRefresh, 40000);
+  pollT = setInterval(silentRefresh, 20000);
   idleT = setInterval(() => { if (Date.now() - lastActive > IDLE_MS) forceLogout("تم تسجيل الخروج لعدم النشاط."); }, 30000);
   if (!location.hash) history.replaceState(null, "", "#orders");
   route();
 }
 async function silentRefresh() {
-  if (document.hidden || $("#app").hidden || dlg.open) return;
+  if ($("#app").hidden || dlg.open) return;
   try {
-    const before = sig(), newBefore = S.orders.filter((o) => o.status === "new").length, tfBefore = S.menus.filter((m) => m.status === "pending").length;
+    const before = sig(), seen = new Set(S.orders.map((o) => o.id)), tfBefore = S.menus.filter((m) => m.status === "pending").length;
     await loadAll();
     if (sig() === before) return;
     updateBadge();
-    if (S.orders.filter((o) => o.status === "new").length > newBefore) toast("وصل طلب جديد 🔔");
+    /* إشعار الطلبات الجديدة (يعمل حتى والتبويب في الخلفية): الحالة والوقت والبيانات الأساسية + صوت وإشعار المتصفح */
+    const fresh = S.orders.filter((o) => o.status === "new" && !seen.has(o.id));
+    if (fresh.length) {
+      const o = fresh[0];
+      toast(`🔔 وصل طلب جديد (بانتظار المراجعة) — ${o.name} · ${o.service} · ${fmtTime(o.created_at)}${fresh.length > 1 ? ` · و${fresh.length - 1} طلبات أخرى` : ""}`, false, 9000);
+      if (window.AGX && AGX.notifyNewOrders) AGX.notifyNewOrders(fresh);
+    }
     if (S.menus.filter((m) => m.status === "pending").length > tfBefore) toast("وصلت حوالة تنتظر تأكيدك 🔔");
-    ANIM = false; renderCurrent();
+    if (!document.hidden && UI.view !== "assistant") { ANIM = false; renderCurrent(); }
   } catch (e) { if (e && e.status === 401) forceLogout("انتهت الجلسة، سجّل الدخول من جديد."); }
 }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("#app").hidden && UI.view !== "assistant" && !dlg.open) { ANIM = false; renderCurrent(); } });
 async function forceLogout(note) {
   clearInterval(pollT); clearInterval(idleT);
   closeModal();
