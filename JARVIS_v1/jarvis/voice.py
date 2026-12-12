@@ -60,6 +60,22 @@ def pick_voice(voices: list[Any], arabic: bool) -> Any | None:
     return None
 
 
+def pick_english_voice(voices: list[Any], hint: str = "david") -> Any | None:
+    """Prefer the voice whose name contains ``hint`` (default: David, a male voice that
+    suits JARVIS), then any other English voice, else ``None`` (engine default)."""
+    english = []
+    for voice in voices:
+        langs = " ".join(str(lang) for lang in (getattr(voice, "languages", None) or ()))
+        blob = f"{getattr(voice, 'id', '')} {getattr(voice, 'name', '')} {langs}".lower()
+        if re.search(r"(?<![a-z])en[-_ ]|english|david|zira|mark|hazel|george|ryan", blob):
+            english.append((voice, blob))
+    wanted = hint.strip().lower()
+    for voice, blob in english:
+        if wanted and wanted in blob:
+            return voice
+    return english[0][0] if english else None
+
+
 def _default_engine() -> Any:
     import pyttsx3
 
@@ -79,9 +95,10 @@ class Speaker:
     """Non-blocking text-to-speech with a stop button."""
 
     def __init__(self, engine_factory: Callable[[], Any] | None = None, rate: int = 175,
-                 on_warning: Callable[[str], None] | None = None) -> None:
+                 on_warning: Callable[[str], None] | None = None, en_voice: str = "david") -> None:
         self._factory = engine_factory or _default_engine
         self._rate = rate
+        self._en_voice = en_voice
         self._on_warning = on_warning
         self._queue: queue.Queue[tuple[int, str] | None] = queue.Queue()
         self._generation = 0
@@ -135,7 +152,8 @@ class Speaker:
                     engine = self._factory()
                     engine.setProperty("rate", self._rate)
                 arabic = has_arabic(text)
-                voice = pick_voice(engine.getProperty("voices"), arabic)
+                voices = engine.getProperty("voices")
+                voice = pick_voice(voices, arabic) if arabic else pick_english_voice(voices, self._en_voice)
                 if arabic and voice is None:
                     self._warn_once(NO_ARABIC_VOICE_TIP)
                     continue

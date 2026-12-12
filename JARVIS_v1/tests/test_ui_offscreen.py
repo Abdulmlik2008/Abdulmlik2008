@@ -118,7 +118,8 @@ def test_typed_command_opens_app_without_calling_the_ai(app, monkeypatch):
     win.send()
     assert launched == [["notepad.exe"]]
     assert router.calls == []
-    assert speaker.spoken == ["فتحت المفكرة."]
+    assert speaker.spoken == ["Opening Notepad."]  # bilingual: English is spoken...
+    assert "فتحت المفكرة." in win.log.document().toPlainText()  # ...Arabic translation is shown
 
 
 def test_screenshot_requires_confirmation(app, monkeypatch):
@@ -169,3 +170,23 @@ def test_heard_text_is_sent_as_a_message(app):
     win.listen()
     assert pump(app, lambda: len(win.history) == 2)
     assert router.calls[0][0][0]["content"] == "كيف الحال"
+
+
+def test_bilingual_reply_speaks_english_and_shows_arabic(app):
+    win, _, speaker = make_window(app, [Reply("أهلاً بك.", True, "local", "محلي · m", en="Hello there.")])
+    win.entry.setText("مرحبا")
+    win.send()
+    assert pump(app, lambda: not win._busy)
+    shown = win.log.document().toPlainText()
+    assert "Hello there." in shown and "الترجمة" in shown and "أهلاً بك." in shown
+    assert speaker.spoken == ["Hello there."]  # only the English line is read aloud
+    assert win.history[-1] == {"role": "assistant", "content": '{"en": "Hello there.", "ar": "أهلاً بك."}'}
+
+
+def test_arabic_only_mode_keeps_old_behaviour(app, monkeypatch):
+    monkeypatch.setattr(actions, "_launch", lambda argv, **kw: None)
+    router, speaker = FakeRouter([]), FakeSpeaker()
+    win = JarvisWindow(Settings(bilingual=False), router=router, speaker=speaker)
+    win.entry.setText("افتح المفكرة")
+    win.send()
+    assert speaker.spoken == ["فتحت المفكرة."]

@@ -47,3 +47,10 @@ def test_api_key_is_never_in_repr():
     s = Settings(cloud_api_key="sk-super-secret-999")
     assert "sk-super-secret-999" not in repr(s)
     assert "sk-super-secret-999" not in str(s)
+
+
+def test_bilingual_defaults_and_overrides():
+    s = load_settings({})
+    assert s.bilingual is True and s.en_voice == "david"
+    s = load_settings({"JARVIS_BILINGUAL": "false", "JARVIS_EN_VOICE": " Zira "})
+    assert s.bilingual is False and s.en_voice == "zira"

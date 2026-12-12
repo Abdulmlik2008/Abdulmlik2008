@@ -28,6 +28,25 @@ SYSTEM_PROMPT = (
     "actions without explicit human approval."
 )
 
+# Bilingual mode (default): the model answers with a JSON object {"en", "ar"}.
+# JARVIS reads the English line aloud (Windows English voices, e.g. David) and
+# shows the Arabic translation under it.
+BILINGUAL_PROMPT = (
+    "You are JARVIS, a personal desktop assistant. The user writes or speaks Arabic "
+    "(Libyan dialect); speech-to-text may contain mistakes. "
+    'Reply with ONE JSON object only: {"en": "...", "ar": "..."}. '
+    '"en" is your answer in short, natural spoken English (it is read aloud: no markdown, '
+    "no emojis, at most 3 sentences unless the user asks for more). "
+    '"ar" is the same answer translated into clear Arabic. '
+    "If the request is unclear or looks mis-heard, ask ONE short clarifying question in both fields. "
+    "Be concise and honest. "
+    "You cannot open programs or take screenshots yourself: the app does that "
+    "only when the user types a command such as 'افتح المفكرة' or 'لقطة شاشة'. "
+    "Never claim an action happened unless a tool did it. "
+    "Never request passwords, and never perform destructive or sensitive "
+    "actions without explicit human approval."
+)
+
 _TRUE = {"1", "true", "yes", "on", "y"}
 _FALSE = {"0", "false", "no", "off", "n"}
 
@@ -85,6 +104,8 @@ class Settings:
     # Behaviour
     route: str = "auto"  # auto | local | cloud
     speak: bool = True
+    bilingual: bool = True  # English voice + Arabic translation (JARVIS_BILINGUAL=false for Arabic only)
+    en_voice: str = "david"  # preferred English voice (substring of the Windows voice name)
     stt_language: str = "ar-LY"
     history_turns: int = 6
     log_level: str = "INFO"
@@ -115,6 +136,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         cloud_api_key=env.get("OPENAI_API_KEY", "").strip(),
         route=route,
         speak=_get_bool(env, "JARVIS_SPEAK", defaults.speak),
+        bilingual=_get_bool(env, "JARVIS_BILINGUAL", defaults.bilingual),
+        en_voice=(env.get("JARVIS_EN_VOICE", "").strip() or defaults.en_voice).lower(),
         stt_language=env.get("JARVIS_STT_LANG", "").strip() or defaults.stt_language,
         history_turns=_get_int(env, "JARVIS_HISTORY_TURNS", defaults.history_turns, 1),
         log_level=(env.get("JARVIS_LOG_LEVEL", "").strip() or defaults.log_level).upper(),

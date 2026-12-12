@@ -23,7 +23,7 @@ def _no_proxy(monkeypatch):
 
 class FakeServer:
     def __init__(self) -> None:
-        self.ollama_mode = "ok"  # ok | missing | empty | slow | error500
+        self.ollama_mode = "ok"  # ok | missing | empty | slow | error500 | json | jsonfence | enonly
         self.cloud_mode = "ok"  # ok | auth | rate | model404 | badjson
         self.models = ["qwen2.5:3b"]
         self.requests: list[dict] = []
@@ -60,6 +60,12 @@ class FakeServer:
                     if mode == "slow":
                         time.sleep(1.5)
                     content = "" if mode == "empty" else "<think>x</think>مرحبا من المحلي"
+                    if mode == "json":
+                        content = json.dumps({"en": "Hello there.", "ar": "أهلاً بك."}, ensure_ascii=False)
+                    if mode == "jsonfence":
+                        content = 'Sure!\n```json\n{"en": "Done.", "ar": "تم."}\n```'
+                    if mode == "enonly":
+                        content = json.dumps({"en": "Only English."})
                     return self._send(200, {"message": {"role": "assistant", "content": content}, "done": True})
                 if self.path == "/v1/chat/completions":
                     mode = outer.cloud_mode

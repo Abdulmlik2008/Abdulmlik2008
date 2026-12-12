@@ -4,7 +4,7 @@ import types
 
 import pytest
 
-from jarvis.voice import NO_ARABIC_VOICE_TIP, Speaker, VoiceError, listen_once, pick_voice
+from jarvis.voice import NO_ARABIC_VOICE_TIP, Speaker, VoiceError, listen_once, pick_english_voice, pick_voice
 
 
 def V(id_, name, langs=()):
@@ -188,3 +188,22 @@ def test_listen_unintelligible():
 
 def test_listen_service_offline():
     assert kind_of(fake_sr(recog_error=lambda ns: ns.RequestError("offline"))) == "network"
+
+
+DAVID = V("HKEY\\TTS_MS_EN-US_DAVID_11.0", "Microsoft David Desktop - English (United States)")
+
+
+def test_pick_english_voice_prefers_hint_then_any_english():
+    assert pick_english_voice([EN, AR, DAVID], "david") is DAVID
+    assert pick_english_voice([AR, EN], "david") is EN  # hint missing: any English voice
+    assert pick_english_voice([AR], "david") is None  # never an Arabic voice for English text
+    assert pick_english_voice([], "david") is None
+
+
+def test_speaker_reads_english_with_the_preferred_english_voice():
+    log = []
+    sp = Speaker(engine_factory=lambda: FakeEngine([AR, EN, DAVID], log), en_voice="david")
+    sp.speak("Opening Notepad.")
+    assert wait_for(lambda: len(log) >= 1)
+    assert log[0][1] == "Opening Notepad." and log[0][2] == DAVID.id
+    sp.shutdown()

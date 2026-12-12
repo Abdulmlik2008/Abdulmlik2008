@@ -96,7 +96,7 @@ class JarvisWindow(QMainWindow):
         if speaker is not None:
             self.speaker: Speaker | None = speaker
         elif self.settings.speak:
-            self.speaker = Speaker(on_warning=self.bridge.notice.emit)
+            self.speaker = Speaker(on_warning=self.bridge.notice.emit, en_voice=self.settings.en_voice)
         else:
             self.speaker = None
 
@@ -212,8 +212,14 @@ class JarvisWindow(QMainWindow):
     def run_command(self, command: Command) -> None:
         is_shot = command.kind == "screenshot"
         result = actions.screenshot(self._confirm) if is_shot else actions.open_app(command.arg)
-        self.add_message("JARVIS", result.message, "jarvis" if result.ok else "error")
-        self._say(result.message)
+        kind = "jarvis" if result.ok else "error"
+        if result.message_en and self.settings.bilingual:
+            self.add_message("JARVIS", result.message_en, kind)  # English line (spoken)
+            self.add_message("الترجمة", result.message, kind)  # Arabic translation
+            self._say(result.message_en)
+        else:
+            self.add_message("JARVIS", result.message, kind)
+            self._say(result.message)
 
     # ---------------------------------------------------------------- chat
     def send(self) -> None:
@@ -249,9 +255,15 @@ class JarvisWindow(QMainWindow):
             return
         self._set_busy(False, "جاهز")
         if reply.ok:
-            self.history.append({"role": "assistant", "content": reply.text})
-            self.add_message(f"JARVIS · {reply.label}", reply.text, "jarvis")
-            self._say(reply.text)
+            self.history.append({"role": "assistant", "content": reply.history_content})
+            if reply.en:
+                self.add_message(f"JARVIS · {reply.label}", reply.en, "jarvis")  # English line (spoken)
+                if reply.text != reply.en:
+                    self.add_message("الترجمة", reply.text, "jarvis")  # Arabic translation
+                self._say(reply.en)
+            else:
+                self.add_message(f"JARVIS · {reply.label}", reply.text, "jarvis")
+                self._say(reply.text)
         else:
             if self.history and self.history[-1]["role"] == "user":
                 self.history.pop()  # keep errors (and the unanswered turn) out of the context

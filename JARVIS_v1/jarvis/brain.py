@@ -13,6 +13,7 @@ Design rules
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 from dataclasses import dataclass
@@ -20,7 +21,7 @@ from typing import Any
 
 import requests
 
-from .config import SYSTEM_PROMPT, Settings
+from .config import BILINGUAL_PROMPT, SYSTEM_PROMPT, Settings
 
 log = logging.getLogger("jarvis.brain")
 
@@ -54,6 +55,14 @@ class Reply:
     backend: str  # "local" | "cloud" | "none"
     label: str  # short label shown in the UI
     detail: str = ""  # technical detail (logs only)
+    en: str = ""  # English line (read aloud) in bilingual mode; ``text`` is then the Arabic one
+
+    @property
+    def history_content(self) -> str:
+        """What to store in the conversation history (keeps the JSON shape the model must follow)."""
+        if self.en:
+            return json.dumps({"en": self.en, "ar": self.text}, ensure_ascii=False)
+        return self.text
 
 
 # ----------------------------------------------------------------- helpers
@@ -71,6 +80,31 @@ def is_complex(text: str) -> bool:
 
 def _clean(text: str) -> str:
     return _THINK.sub("", text).strip()
+
+
+def parse_bilingual(raw: str) -> tuple[str, str]:
+    """Split a model answer into ``(arabic, english)``.
+
+    Accepts ``{"en": ..., "ar": ...}`` (also inside a code fence or surrounded by
+    chatter). Anything else is returned untouched as ``(raw, "")`` so a model that
+    ignores the format never loses its answer.
+    """
+    raw = raw.strip()
+    candidates = [raw]
+    match = re.search(r"\{.*\}", raw, re.DOTALL)
+    if match:
+        candidates.append(match.group(0))
+    for candidate in candidates:
+        try:
+            data = json.loads(candidate)
+        except ValueError:
+            continue
+        if isinstance(data, dict):
+            en = str(data.get("en") or "").strip()
+            ar = str(data.get("ar") or "").strip()
+            if en or ar:
+                return ar or en, en
+    return raw, ""
 
 
 def _status_to_kind(status: int) -> str:
@@ -111,6 +145,7 @@ def _json(response: requests.Response) -> Any:
 
 class OllamaClient:
     name = "local"
+    supports_json = True  # Ollama can force valid JSON output ("format": "json")
 
     def __init__(self, settings: Settings, session: requests.Session | None = None,
                  read_timeout: float = 180.0) -> None:
@@ -125,14 +160,16 @@ class OllamaClient:
     def label(self) -> str:
         return f"محلي · {self.s.ollama_model}"
 
-    def chat(self, messages: list[Message]) -> str:
-        payload = {
+    def chat(self, messages: list[Message], *, json_mode: bool = False) -> str:
+        payload: dict[str, Any] = {
             "model": self.s.ollama_model,
             "messages": messages,
             "stream": False,
             "keep_alive": self.s.ollama_keep_alive,
             "options": {"num_ctx": self.s.ollama_num_ctx},
         }
+        if json_mode:
+            payload["format"] = "json"
         data = _json(_send(self.session, "POST", f"{self.s.ollama_url}/api/chat",
                            json=payload, timeout=(3, self.read_timeout)))
         try:
@@ -215,7 +252,8 @@ class Router:
         window = messages[-self.settings.history_turns * 2:]
         while window and window[0]["role"] != "user":
             window = window[1:]
-        return [{"role": "system", "content": SYSTEM_PROMPT}, *window]
+        prompt = BILINGUAL_PROMPT if self.settings.bilingual else SYSTEM_PROMPT
+        return [{"role": "system", "content": prompt}, *window]
 
     # -- asking -----------------------------------------------------------
     def ask(self, messages: list[Message], route: str | None = None) -> Reply:
@@ -224,12 +262,18 @@ class Router:
         for name in self.plan(messages, route):
             client = self.local if name == "local" else self.cloud
             try:
-                text = client.chat(payload)
+                if self.settings.bilingual and getattr(client, "supports_json", False):
+                    text = client.chat(payload, json_mode=True)
+                else:
+                    text = client.chat(payload)
             except BackendError as exc:
                 log.warning("%s backend failed: %s", name, exc)
                 failures.append((name, exc))
                 continue
             log.info("answered by %s backend", name)
+            if self.settings.bilingual:
+                arabic, english = parse_bilingual(text)
+                return Reply(text=arabic, ok=True, backend=name, label=client.label, en=english)
             return Reply(text=text, ok=True, backend=name, label=client.label)
 
         friendly = [self._explain(name, exc) for name, exc in failures]

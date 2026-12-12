@@ -1,4 +1,4 @@
-from jarvis.brain import CloudClient, OllamaClient, Router, is_complex
+from jarvis.brain import CloudClient, OllamaClient, Reply, Router, is_complex, parse_bilingual
 
 HI = [{"role": "user", "content": "مرحبا"}]
 HARD = [{"role": "user", "content": "حلل لي هذا التقرير بالتفصيل"}]
@@ -144,3 +144,56 @@ def test_health_unreachable(server, closed_port_url):
     s = server.settings(ollama_url=closed_port_url)
     h = Router(s).health()
     assert h["local"]["reachable"] is False
+
+
+# ---- bilingual mode (English voice + Arabic translation) ------------------------
+def test_parse_bilingual_variants():
+    assert parse_bilingual('{"en": "Hi.", "ar": "أهلاً."}') == ("أهلاً.", "Hi.")
+    assert parse_bilingual('```json\n{"en": "Hi.", "ar": "أهلاً."}\n```') == ("أهلاً.", "Hi.")
+    assert parse_bilingual('Sure: {"en": "Hi.", "ar": "أهلاً."} done') == ("أهلاً.", "Hi.")
+    assert parse_bilingual('{"en": "Only English."}') == ("Only English.", "Only English.")
+    assert parse_bilingual("مرحبا بك") == ("مرحبا بك", "")  # not JSON: never lose the answer
+    assert parse_bilingual('{"foo": 1}') == ('{"foo": 1}', "")
+    assert parse_bilingual("[1, 2]") == ("[1, 2]", "")
+
+
+def test_bilingual_reply_splits_english_and_arabic(server):
+    server.ollama_mode = "json"
+    reply = make(server).ask(HI)
+    assert reply.ok and reply.en == "Hello there." and reply.text == "أهلاً بك."
+    body = server.requests[0]["body"]
+    assert body["format"] == "json"  # Ollama is forced to return valid JSON
+    assert '"en"' in body["messages"][0]["content"]
+    assert reply.history_content == '{"en": "Hello there.", "ar": "أهلاً بك."}'
+
+
+def test_bilingual_handles_code_fences_and_missing_arabic(server):
+    server.ollama_mode = "jsonfence"
+    assert make(server).ask(HI).en == "Done."
+    server.ollama_mode = "enonly"
+    reply = make(server).ask(HI)
+    assert reply.en == "Only English." and reply.text == "Only English."
+
+
+def test_bilingual_plain_answer_is_kept_not_lost(server):
+    reply = make(server).ask(HI)  # fake server answers plain Arabic text
+    assert reply.ok and reply.en == "" and reply.text == "مرحبا من المحلي"
+    assert reply.history_content == "مرحبا من المحلي"
+
+
+def test_bilingual_off_uses_old_prompt_and_no_json_format(server):
+    reply = make(server, bilingual=False).ask(HI)
+    body = server.requests[0]["body"]
+    assert "format" not in body and "Reply in clear Arabic" in body["messages"][0]["content"]
+    assert reply.en == "" and reply.text == "مرحبا من المحلي"
+
+
+def test_cloud_gets_bilingual_prompt_without_response_format(server):
+    make(server).ask(HARD)
+    req = next(r for r in server.requests if r["path"] == "/v1/chat/completions")
+    assert "response_format" not in req["body"] and '"en"' in req["body"]["messages"][0]["content"]
+
+
+def test_reply_default_en_keeps_positional_construction():
+    r = Reply("x", True, "local", "l")
+    assert r.en == "" and r.history_content == "x"
