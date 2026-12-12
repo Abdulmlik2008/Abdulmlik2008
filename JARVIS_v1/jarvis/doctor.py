@@ -34,8 +34,8 @@ Line = tuple[str, str]
 def check_python() -> list[Line]:
     version = ".".join(map(str, sys.version_info[:3]))
     bits = struct.calcsize("P") * 8
-    if sys.version_info[:2] != (3, 11):
-        return [(WARN, f"Python {version}: المطلوب 3.11 (قد يفشل تثبيت PyAudio مع غيره).")]
+    if not (3, 11) <= sys.version_info[:2] <= (3, 13):
+        return [(WARN, f"Python {version}: المجرَّب هو 3.11 إلى 3.13 (غيره قد يفشل تثبيت PyAudio معه).")]
     if bits != 64:
         return [(BAD, "Python 32-bit: ثبّت نسخة 64-bit.")]
     return [(OK, f"Python {version} (64-bit)")]

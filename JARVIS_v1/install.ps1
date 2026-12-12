@@ -9,13 +9,29 @@ function Step($text) { Write-Host ""; Write-Host "=== $text ===" -ForegroundColo
 function Warn($text) { Write-Host "[!] $text" -ForegroundColor Yellow }
 function Fail($text) { Write-Host ""; Write-Host "[X] $text" -ForegroundColor Red; exit 1 }
 
-Step '1/5  Checking Python 3.11 (64-bit)'
-$havePy = $false
-try { & py -3.11 --version *> $null; if ($LASTEXITCODE -eq 0) { $havePy = $true } } catch { }
-if (-not $havePy) {
-    Fail "Python 3.11 was not found. Install it from https://www.python.org/downloads/ (tick 'Add python.exe to PATH'), then run install.bat again."
+# Accept Python 3.11, 3.12 or 3.13 (all libraries have Windows x64 wheels for them).
+function Find-Python {
+    $candidates = @(
+        @{ Exe = 'py';     Args = @('-3.11') },
+        @{ Exe = 'py';     Args = @('-3.12') },
+        @{ Exe = 'py';     Args = @('-3.13') },
+        @{ Exe = 'python'; Args = @() }
+    )
+    foreach ($c in $candidates) {
+        try {
+            $v = & $c.Exe @($c.Args) -c "import sys; print('%d.%d' % sys.version_info[:2])" 2>$null
+            if ($LASTEXITCODE -eq 0 -and ($v -in @('3.11', '3.12', '3.13'))) { return $c }
+        } catch { }
+    }
+    return $null
 }
-& py -3.11 --version
+
+Step '1/5  Looking for Python 3.11 - 3.13'
+$py = Find-Python
+if ($null -eq $py) {
+    Fail "No suitable Python found. Install Python 3.11 from https://www.python.org/downloads/ (tick 'Add python.exe to PATH'), then run install.bat again."
+}
+& $py.Exe @($py.Args) --version
 
 if ($PSScriptRoot -like '*OneDrive*') {
     Warn 'This folder is inside OneDrive. The .venv folder (thousands of files) and your .env (API key) would be synced to the cloud.'
@@ -23,7 +39,7 @@ if ($PSScriptRoot -like '*OneDrive*') {
 }
 
 Step '2/5  Creating the virtual environment (.venv)'
-if (-not (Test-Path '.venv\Scripts\python.exe')) { & py -3.11 -m venv .venv }
+if (-not (Test-Path '.venv\Scripts\python.exe')) { & $py.Exe @($py.Args) -m venv .venv }
 $venvPy = Join-Path $PSScriptRoot '.venv\Scripts\python.exe'
 if (-not (Test-Path $venvPy)) { Fail 'Could not create .venv' }
 

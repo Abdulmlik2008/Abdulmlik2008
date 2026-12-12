@@ -10,7 +10,7 @@
 ## التثبيت (خطوة بخطوة)
 
 1. **انقل المجلد خارج OneDrive** إلى `C:\JARVIS`. (داخل OneDrive بيتزامن مجلد `.venv` الكبير وملف `.env` اللي فيه مفتاحك.)
-2. ثبّت **Python 3.11 (64-bit)** من python.org، وعلّم على **Add python.exe to PATH** وقت التثبيت.
+2. ثبّت **Python** (يقبل 3.11 أو 3.12 أو 3.13، نسخة 64-bit) من python.org، وعلّم على **Add python.exe to PATH** وقت التثبيت. لو عندك Python مثبت فعلاً، تخطَّ هذه الخطوة.
 3. ثبّت **Ollama** من ollama.com، وافتح PowerShell ونفّذ:
    ```powershell
    ollama pull qwen2.5:3b
