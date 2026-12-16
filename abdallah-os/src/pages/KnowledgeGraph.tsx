@@ -6,7 +6,7 @@ import { graphLinks, graphNodes } from "../data/seed";
 import type { GraphNode } from "../types";
 
 const W = 900, H = 560;
-const COLOR: Record<GraphNode["group"], string> = { idea: "#34d399", note: "#38bdf8", source: "#fbbf24", project: "#c084fc" };
+const COLOR: Record<GraphNode["group"], string> = { idea: "#60a5fa", note: "#2dd4bf", source: "#fbbf24", project: "#c084fc" };
 
 export default function KnowledgeGraph() {
   const nodes = useMemo(() => layoutGraph(graphNodes, graphLinks, W, H), []);
@@ -46,14 +46,14 @@ export default function KnowledgeGraph() {
         actions={<DemoBadge label="Sample graph" />} />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <Card className="relative overflow-hidden p-0" aria-label="Graph canvas">
-          <svg ref={svg} viewBox={`0 0 ${W} ${H}`} className="block h-auto max-h-[70vh] w-full cursor-grab touch-none bg-[radial-gradient(circle_at_center,#0e1311,#060908)] active:cursor-grabbing"
+          <svg ref={svg} viewBox={`0 0 ${W} ${H}`} className="block h-auto max-h-[70vh] w-full cursor-grab touch-none bg-[radial-gradient(circle_at_center,#0d111a,#05070c)] active:cursor-grabbing"
             onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} role="group" aria-label="Interactive knowledge graph">
             <g transform={`translate(${view.x} ${view.y}) translate(${W / 2} ${H / 2}) scale(${view.k}) translate(${-W / 2} ${-H / 2})`}>
               {graphLinks.map((l) => {
                 const a = pos.get(l.a)!, b = pos.get(l.b)!;
                 const hot = sel && (l.a === sel || l.b === sel);
                 return <line key={l.a + l.b} x1={a.x} y1={a.y} x2={b.x} y2={b.y}
-                  stroke={hot ? "#34d399" : "#2f3d36"} strokeWidth={hot ? 2 : 1} opacity={sel && !hot ? 0.25 : 1} />;
+                  stroke={hot ? "#60a5fa" : "#2e3a50"} strokeWidth={hot ? 2 : 1} opacity={sel && !hot ? 0.25 : 1} />;
               })}
               {nodes.map((n) => {
                 const isSel = n.id === sel, near = neighbors.has(n.id);
@@ -62,9 +62,9 @@ export default function KnowledgeGraph() {
                   <g key={n.id} data-node transform={`translate(${n.x} ${n.y})`} tabIndex={0} role="button" aria-pressed={isSel}
                     aria-label={`${n.label}, ${n.group}`} onClick={() => setSel(isSel ? null : n.id)} onKeyDown={nodeKey(n.id)}
                     className="cursor-pointer outline-none [&:focus-visible>circle:first-child]:stroke-white" opacity={dim ? 0.3 : 1}>
-                    <circle r={isSel ? 15 : 11} fill="#0a0e0d" stroke={COLOR[n.group]} strokeWidth={isSel ? 3 : 2} />
+                    <circle r={isSel ? 15 : 11} fill="#090c13" stroke={COLOR[n.group]} strokeWidth={isSel ? 3 : 2} />
                     <circle r={4} fill={COLOR[n.group]} />
-                    <text y={26} textAnchor="middle" fontSize="12" fill={isSel || near ? "#fff" : "#c3d0c9"} className="pointer-events-none select-none">{n.label}</text>
+                    <text y={26} textAnchor="middle" fontSize="12" fill={isSel || near ? "#fff" : "#c7d2e0"} className="pointer-events-none select-none">{n.label}</text>
                   </g>
                 );
               })}
@@ -87,7 +87,7 @@ export default function KnowledgeGraph() {
                   <p className="mb-1.5 text-xs text-mute">Connected to ({neighbors.size})</p>
                   <ul className="flex flex-wrap gap-1.5">
                     {[...neighbors].map((id) => (
-                      <li key={id}><button onClick={() => setSel(id)} className="rounded-full border border-line-strong px-2.5 py-1 text-xs hover:border-emerald-400/60">{graphNodes.find((n) => n.id === id)!.label}</button></li>
+                      <li key={id}><button onClick={() => setSel(id)} className="rounded-full border border-line-strong px-2.5 py-1 text-xs hover:border-blue-400/60">{graphNodes.find((n) => n.id === id)!.label}</button></li>
                     ))}
                   </ul>
                 </div>

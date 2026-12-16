@@ -31,7 +31,7 @@ export default function Files() {
               {[{ name: "all", count: all.length }, ...fileTree.map((d) => ({ name: d.name, count: d.children?.length ?? 0 }))].map((d) => (
                 <li key={d.name}>
                   <button onClick={() => setFolder(d.name)} aria-pressed={folder === d.name}
-                    className={cx("flex w-full items-center justify-between rounded-xl px-3 py-2 text-sm transition", folder === d.name ? "bg-emerald-400/10 text-emerald-300" : "text-zinc-300 hover:bg-white/5")}>
+                    className={cx("flex w-full items-center justify-between rounded-xl px-3 py-2 text-sm transition", folder === d.name ? "bg-blue-400/10 text-blue-300" : "text-zinc-300 hover:bg-white/5")}>
                     <span className="flex items-center gap-2"><Folder className="h-4 w-4" aria-hidden />{d.name === "all" ? "All files" : d.name}</span>
                     <span className="text-xs text-mute">{d.count}</span>
                   </button>
@@ -50,7 +50,7 @@ export default function Files() {
                   <li key={f.id}>
                     <button onClick={() => setSel(f.id)} aria-pressed={sel === f.id}
                       className={cx("flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition", sel === f.id ? "bg-white/[0.06]" : "hover:bg-white/[0.03]")}>
-                      <FileText className="h-4 w-4 shrink-0 text-emerald-400/80" aria-hidden />
+                      <FileText className="h-4 w-4 shrink-0 text-blue-400/80" aria-hidden />
                       <span className="min-w-0 flex-1"><span className="block truncate text-sm">{f.name}</span><span className="block truncate font-mono text-[11px] text-mute">{f.path}</span></span>
                       <span className="shrink-0 text-right text-[11px] text-mute">{f.size}<br />{f.updated}</span>
                     </button>

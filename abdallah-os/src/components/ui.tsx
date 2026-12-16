@@ -23,8 +23,8 @@ type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 export function Button({ variant = "outline", size = "md", loading, className, children, disabled, ...rest }: BtnProps) {
   const v = {
-    primary: "bg-emerald-400 text-ink-950 hover:bg-emerald-300 font-semibold shadow-[0_0_20px_-6px_rgba(52,211,153,.8)]",
-    outline: "border border-line-strong text-zinc-100 hover:border-emerald-400/60 hover:bg-emerald-400/5",
+    primary: "bg-blue-400 text-ink-950 hover:bg-blue-300 font-semibold shadow-[0_0_20px_-6px_rgba(96,165,250,.8)]",
+    outline: "border border-line-strong text-zinc-100 hover:border-blue-400/60 hover:bg-blue-400/5",
     ghost: "text-zinc-300 hover:bg-white/5 hover:text-white",
     danger: "border border-red-500/50 text-red-300 hover:bg-red-500/10",
   }[variant];
@@ -44,7 +44,7 @@ export function Button({ variant = "outline", size = "md", loading, className, c
 export function Badge({ children, tone = "neutral", className }: { children: ReactNode; tone?: "neutral" | "green" | "amber" | "red"; className?: string }) {
   const t = {
     neutral: "border-line-strong text-zinc-300",
-    green: "border-emerald-400/40 bg-emerald-400/10 text-emerald-300",
+    green: "border-blue-400/40 bg-blue-400/10 text-blue-300",
     amber: "border-amber-400/40 bg-amber-400/10 text-amber-300",
     red: "border-red-400/40 bg-red-400/10 text-red-300",
   }[tone];
@@ -58,7 +58,7 @@ export function DemoBadge({ label = "Demo data" }: { label?: string }) {
 export function Spinner({ label = "Loading" }: { label?: string }) {
   return (
     <span role="status" className="inline-flex items-center gap-2 text-sm text-mute">
-      <Loader2 className="anim-spin h-4 w-4 text-emerald-400" aria-hidden /> {label}…
+      <Loader2 className="anim-spin h-4 w-4 text-blue-400" aria-hidden /> {label}…
     </span>
   );
 }
@@ -66,7 +66,7 @@ export function Spinner({ label = "Loading" }: { label?: string }) {
 export function EmptyState({ icon, title, hint, action }: { icon: ReactNode; title: string; hint?: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong px-6 py-10 text-center">
-      <div className="text-emerald-400/80" aria-hidden>{icon}</div>
+      <div className="text-blue-400/80" aria-hidden>{icon}</div>
       <p className="text-sm font-medium">{title}</p>
       {hint && <p className="max-w-xs text-xs text-mute">{hint}</p>}
       {action}
@@ -97,14 +97,14 @@ export function Field({ id, label, hint, children }: { id: string; label: string
 }
 
 export const inputCls =
-  "w-full rounded-xl border border-line-strong bg-ink-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 transition hover:border-zinc-600 focus:border-emerald-400/70 focus:outline-none focus:ring-2 focus:ring-emerald-400/30";
+  "w-full rounded-xl border border-line-strong bg-ink-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 transition hover:border-zinc-600 focus:border-blue-400/70 focus:outline-none focus:ring-2 focus:ring-blue-400/30";
 
 export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button
       type="button" role="switch" aria-checked={checked} aria-label={label}
       onClick={() => onChange(!checked)}
-      className={cx("relative h-6 w-11 shrink-0 rounded-full border transition", checked ? "border-emerald-400 bg-emerald-400/30" : "border-line-strong bg-ink-800")}
+      className={cx("relative h-6 w-11 shrink-0 rounded-full border transition", checked ? "border-blue-400 bg-blue-400/30" : "border-line-strong bg-ink-800")}
     >
       <span className={cx("absolute top-0.5 h-4.5 w-4.5 rounded-full bg-white transition-all", checked ? "left-5.5" : "left-0.5")} />
     </button>

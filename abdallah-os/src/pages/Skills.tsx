@@ -99,8 +99,8 @@ export default function Skills() {
                 {STEPS.map((label, i) => {
                   const done = step > i, cur = step === i;
                   return (
-                    <li key={label} className={cx("flex items-center gap-2", done ? "text-zinc-200" : cur ? "text-emerald-300" : "text-mute")}>
-                      {done ? <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden /> : cur ? <Loader2 className="anim-spin h-4 w-4" aria-hidden /> : <Circle className="h-4 w-4" aria-hidden />}
+                    <li key={label} className={cx("flex items-center gap-2", done ? "text-zinc-200" : cur ? "text-blue-300" : "text-mute")}>
+                      {done ? <CheckCircle2 className="h-4 w-4 text-blue-400" aria-hidden /> : cur ? <Loader2 className="anim-spin h-4 w-4" aria-hidden /> : <Circle className="h-4 w-4" aria-hidden />}
                       {label}
                     </li>
                   );

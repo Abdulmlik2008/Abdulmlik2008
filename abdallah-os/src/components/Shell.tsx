@@ -5,6 +5,7 @@ import {
 import type { RouteId } from "../types";
 import { useApp } from "../app-context";
 import { Meter } from "./Charts";
+import { hudLabel } from "./LiveCard";
 import { Badge, DemoBadge, cx } from "./ui";
 
 const NAV: { id: RouteId; label: string; icon: typeof Inbox }[] = [
@@ -23,9 +24,9 @@ const NAV: { id: RouteId; label: string; icon: typeof Inbox }[] = [
 export function Logo({ className = "h-6 w-6" }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden>
-      <circle cx="16" cy="16" r="12" fill="none" stroke="#34d399" strokeWidth="2" strokeDasharray="4 3" />
-      <circle cx="16" cy="16" r="6" fill="none" stroke="#34d399" strokeWidth="2" />
-      <circle cx="16" cy="16" r="2" fill="#34d399" />
+      <circle cx="16" cy="16" r="12" fill="none" stroke="#60a5fa" strokeWidth="2" strokeDasharray="4 3" />
+      <circle cx="16" cy="16" r="6" fill="none" stroke="#60a5fa" strokeWidth="2" />
+      <circle cx="16" cy="16" r="2" fill="#60a5fa" />
     </svg>
   );
 }
@@ -36,7 +37,7 @@ function Sidebar({ route }: { route: RouteId }) {
   return (
     <aside className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ink-900/95 backdrop-blur sm:static sm:z-auto sm:flex sm:w-16 sm:shrink-0 sm:flex-col sm:border-t-0 sm:border-r lg:w-60">
       <div className="hidden items-center gap-3 px-3 py-4 sm:flex lg:px-4">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-emerald-400/50 bg-emerald-400/10 text-sm font-semibold text-emerald-300" aria-hidden>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-blue-400/50 bg-blue-400/10 text-sm font-semibold text-blue-300" aria-hidden>
           {settings.displayName.slice(0, 1).toUpperCase() || "A"}
         </span>
         <div className="hidden min-w-0 lg:block">
@@ -51,13 +52,13 @@ function Sidebar({ route }: { route: RouteId }) {
             <a key={id} href={`#/${id}`} aria-current={active ? "page" : undefined} title={label}
               className={cx(
                 "relative flex shrink-0 items-center gap-3 rounded-xl px-3 py-2 text-sm transition sm:justify-center lg:justify-start",
-                active ? "bg-emerald-400/10 text-emerald-300 ring-1 ring-emerald-400/30" : "text-zinc-400 hover:bg-white/5 hover:text-white",
+                active ? "bg-blue-400/10 text-blue-300 ring-1 ring-blue-400/30" : "text-zinc-400 hover:bg-white/5 hover:text-white",
               )}>
               <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden />
               <span className="hidden whitespace-nowrap lg:inline">{label}</span>
               <span className="sr-only lg:hidden">{label}</span>
               {id === "inbox" && unread > 0 && (
-                <span className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-emerald-400 px-1 text-[10px] font-bold text-ink-950 lg:static lg:ml-auto" aria-label={`${unread} unread`}>
+                <span className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-blue-400 px-1 text-[10px] font-bold text-ink-950 lg:static lg:ml-auto" aria-label={`${unread} unread`}>
                   {unread}
                 </span>
               )}
@@ -92,26 +93,29 @@ function Clock() {
 }
 
 function Topbar() {
-  const { jarvis, settings, setSettings } = useApp();
-  const label = { ready: "Ready", thinking: "Thinking…", executing: "Executing…" }[jarvis];
+  const { jarvis, settings, setSettings, live } = useApp();
+  const real = live.connected === true ? live.status : null;
+  const label = real ? hudLabel(real.state) : { ready: "Ready", thinking: "Thinking…", executing: "Executing…" }[jarvis];
+  const working = real ? real.state !== "ready" : jarvis === "thinking";
   return (
     <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-ink-900/70 px-4 backdrop-blur">
       <div className="flex items-center gap-2">
         <Logo className="hidden h-6 w-6 min-[420px]:block" />
-        <span className="text-sm font-semibold tracking-tight whitespace-nowrap">Abdallah OS</span>
+        <span className="text-sm font-semibold tracking-tight whitespace-nowrap">Picasso</span>
       </div>
       <div role="group" aria-label="Agent (visual toggle only)" title="Visual toggle only — no agent is connected in this demo"
         className="flex rounded-xl border border-line-strong bg-ink-950 p-0.5 text-xs">
         {(["Claude Code", "Codex"] as const).map((a) => (
           <button key={a} aria-pressed={settings.agent === a} onClick={() => setSettings((s) => ({ ...s, agent: a }))}
-            className={cx("rounded-lg px-3 py-1.5 transition", settings.agent === a ? "bg-emerald-400/15 text-emerald-300" : "text-zinc-400 hover:text-white")}>
+            className={cx("rounded-lg px-3 py-1.5 transition", settings.agent === a ? "bg-blue-400/15 text-blue-300" : "text-zinc-400 hover:text-white")}>
             {a}
           </button>
         ))}
       </div>
       <div className="flex items-center gap-4">
-        <Badge tone={jarvis === "thinking" ? "amber" : "green"} className="gap-1.5" >
-          <span className={cx("h-1.5 w-1.5 rounded-full", jarvis === "thinking" ? "bg-amber-300" : "bg-emerald-400")} aria-hidden />
+        {real && <span className="hidden md:inline-flex"><Badge tone="green">LIVE</Badge></span>}
+        <Badge tone={working ? "amber" : "green"} className="gap-1.5" >
+          <span className={cx("h-1.5 w-1.5 rounded-full", working ? "bg-amber-300" : "bg-blue-400")} aria-hidden />
           <span aria-live="polite" className="whitespace-nowrap"><span className="hidden sm:inline">Jarvis: </span>{label}</span>
         </Badge>
         <Clock />
@@ -125,7 +129,7 @@ export function Shell({ route, children }: { route: RouteId; children: ReactNode
   return (
     <div className={cx("flex h-full flex-col sm:flex-row", settings.reduceMotion && "reduce-motion")}>
       <a href="#main" onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }}
-        className="sr-only z-[70] rounded-lg bg-emerald-400 px-3 py-2 text-sm font-semibold text-ink-950 focus:not-sr-only focus:absolute focus:top-2 focus:left-2">
+        className="sr-only z-[70] rounded-lg bg-blue-400 px-3 py-2 text-sm font-semibold text-ink-950 focus:not-sr-only focus:absolute focus:top-2 focus:left-2">
         Skip to content
       </a>
       <Sidebar route={route} />

@@ -4,6 +4,7 @@ import { Shell } from "./components/Shell";
 import { ToastProvider } from "./components/Toast";
 import { clearAllStored, useLocalStorage } from "./lib/storage";
 import { useHashRoute } from "./lib/router";
+import { useJarvisLive } from "./lib/jarvisLive";
 import { inbox as inboxSeed, settingsDefault } from "./data/seed";
 import type { JarvisState, RouteId } from "./types";
 import Dashboard from "./pages/Dashboard";
@@ -33,9 +34,10 @@ export default function App() {
   const [inbox, setInbox] = useLocalStorage("inbox", inboxSeed);
   const [jarvis, setJarvis] = useState<JarvisState>("ready");
   const timers = useRef<number[]>([]);
+  const live = useJarvisLive();
 
   useEffect(() => () => timers.current.forEach(window.clearTimeout), []);
-  useEffect(() => { document.title = `${TITLES[route]} · Abdallah OS`; }, [route]);
+  useEffect(() => { document.title = `${TITLES[route]} · Picasso`; }, [route]);
 
   const simulateWork = useCallback((thinkMs = 900, execMs = 1400) => {
     timers.current.forEach(window.clearTimeout);
@@ -49,8 +51,8 @@ export default function App() {
 
   const resetAll = useCallback(() => { clearAllStored(); window.location.reload(); }, []);
 
-  const ctx = useMemo<AppCtx>(() => ({ go, settings, setSettings, inbox, setInbox, jarvis, simulateWork, resetAll }),
-    [go, settings, setSettings, inbox, setInbox, jarvis, simulateWork, resetAll]);
+  const ctx = useMemo<AppCtx>(() => ({ go, settings, setSettings, inbox, setInbox, jarvis, simulateWork, resetAll, live }),
+    [go, settings, setSettings, inbox, setInbox, jarvis, simulateWork, resetAll, live]);
 
   const Page = PAGES[route];
   return (

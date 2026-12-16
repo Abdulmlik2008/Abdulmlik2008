@@ -5,9 +5,9 @@ type Props = { state: JarvisState; paused: boolean; reduceMotion: boolean; pulse
 type P = { r: number; a0: number; s: number; b: number };
 
 const COLORS: Record<JarvisState, [number, number, number]> = {
-  ready: [226, 240, 233],
-  thinking: [167, 243, 208],
-  executing: [52, 211, 153],
+  ready: [226, 235, 248],
+  thinking: [165, 205, 252],
+  executing: [96,165,250],
 };
 const SPEED: Record<JarvisState, number> = { ready: 0.35, thinking: 1.1, executing: 2.0 };
 
@@ -88,7 +88,7 @@ export function JarvisOrb({ state, paused, reduceMotion, pulseKey }: Props) {
         if (k < 1) {
           ctx.beginPath();
           ctx.arc(cx, cy, k * R * 1.15, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(52,211,153,${(1 - k) * 0.8})`;
+          ctx.strokeStyle = `rgba(96,165,250,${(1 - k) * 0.8})`;
           ctx.lineWidth = 2;
           ctx.stroke();
         }

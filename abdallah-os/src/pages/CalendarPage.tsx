@@ -8,7 +8,7 @@ import type { CalendarEvent } from "../types";
 import { CalendarDays } from "lucide-react";
 
 const SEED = seedEvents();
-const KIND_DOT = { content: "bg-emerald-400", task: "bg-amber-400", meeting: "bg-sky-400" } as const;
+const KIND_DOT = { content: "bg-blue-400", task: "bg-amber-400", meeting: "bg-sky-400" } as const;
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export default function CalendarPage() {
@@ -69,9 +69,9 @@ export default function CalendarPage() {
                 <button key={d} onClick={() => setSelected(d)} aria-pressed={sel}
                   aria-label={`${new Date(d + "T00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}, ${ev.length} events`}
                   className={cx("flex aspect-square min-h-12 flex-col items-center justify-start gap-1 rounded-xl border p-1.5 text-sm transition",
-                    sel ? "border-emerald-400 bg-emerald-400/10" : "border-line hover:border-line-strong hover:bg-white/[0.03]",
-                    d === today && !sel && "border-emerald-400/40")}>
-                  <span className={cx(d === today && "font-bold text-emerald-300")}>{Number(d.slice(8))}</span>
+                    sel ? "border-blue-400 bg-blue-400/10" : "border-line hover:border-line-strong hover:bg-white/[0.03]",
+                    d === today && !sel && "border-blue-400/40")}>
+                  <span className={cx(d === today && "font-bold text-blue-300")}>{Number(d.slice(8))}</span>
                   <span className="flex gap-0.5" aria-hidden>
                     {ev.slice(0, 3).map((x) => <span key={x.id} className={cx("h-1.5 w-1.5 rounded-full", KIND_DOT[x.kind])} />)}
                   </span>
@@ -80,7 +80,7 @@ export default function CalendarPage() {
             })}
           </div>
           <p className="mt-3 flex flex-wrap gap-3 text-xs text-mute">
-            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-emerald-400" /> Content</span>
+            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-blue-400" /> Content</span>
             <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-amber-400" /> Task</span>
             <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-sky-400" /> Meeting</span>
           </p>

@@ -48,7 +48,7 @@ export default function Chat() {
         {msgs.length === 0 && <p className="py-10 text-center text-sm text-mute">No messages yet. Say hello to Jarvis.</p>}
         {msgs.map((m) => (
           <div key={m.id} className={cx("flex", m.role === "user" ? "justify-end" : "justify-start")}>
-            <div className={cx("max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm", m.role === "user" ? "bg-emerald-400/15 text-emerald-50 ring-1 ring-emerald-400/30" : "border border-line bg-ink-800")}>
+            <div className={cx("max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm", m.role === "user" ? "bg-blue-400/15 text-blue-50 ring-1 ring-blue-400/30" : "border border-line bg-ink-800")}>
               <p dir="auto" className="whitespace-pre-wrap">{m.text}</p>
               <p className="mt-1 flex items-center gap-2 text-[11px] text-mute">{m.role === "user" ? "You" : "Jarvis"} · {m.time}{m.simulated && <Badge tone="amber">Simulated</Badge>}</p>
             </div>
@@ -57,7 +57,7 @@ export default function Chat() {
         {typing && (
           <div className="flex justify-start" role="status" aria-label="Jarvis is typing">
             <div className="flex items-center gap-1 rounded-2xl border border-line bg-ink-800 px-4 py-3">
-              <span className="dot-1 h-1.5 w-1.5 rounded-full bg-emerald-400" /><span className="dot-2 h-1.5 w-1.5 rounded-full bg-emerald-400" /><span className="dot-3 h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              <span className="dot-1 h-1.5 w-1.5 rounded-full bg-blue-400" /><span className="dot-2 h-1.5 w-1.5 rounded-full bg-blue-400" /><span className="dot-3 h-1.5 w-1.5 rounded-full bg-blue-400" />
             </div>
           </div>
         )}

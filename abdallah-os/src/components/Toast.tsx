@@ -26,8 +26,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           return (
             <div key={t.id} role={t.kind === "error" ? "alert" : "status"}
               className={cx("anim-page pointer-events-auto flex items-start gap-2 rounded-xl border bg-ink-800 px-3 py-2.5 text-sm shadow-xl",
-                t.kind === "success" && "border-emerald-400/50", t.kind === "error" && "border-red-400/60", t.kind === "info" && "border-line-strong")}>
-              <I className={cx("mt-0.5 h-4 w-4 shrink-0", t.kind === "success" && "text-emerald-400", t.kind === "error" && "text-red-400", t.kind === "info" && "text-mute")} aria-hidden />
+                t.kind === "success" && "border-blue-400/50", t.kind === "error" && "border-red-400/60", t.kind === "info" && "border-line-strong")}>
+              <I className={cx("mt-0.5 h-4 w-4 shrink-0", t.kind === "success" && "text-blue-400", t.kind === "error" && "text-red-400", t.kind === "info" && "text-mute")} aria-hidden />
               <span dir="auto">{t.text}</span>
             </div>
           );

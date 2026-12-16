@@ -62,7 +62,7 @@ export default function SettingsPage() {
               <Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>Cancel</Button>
             </div>
           )}
-          <p className="mt-4 text-xs text-mute">Abdallah OS · demo build 0.1.0</p>
+          <p className="mt-4 text-xs text-mute">Picasso · JARVIS 1.7</p>
         </Card>
       </div>
     </>

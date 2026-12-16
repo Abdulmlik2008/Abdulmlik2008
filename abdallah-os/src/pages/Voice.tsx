@@ -93,7 +93,7 @@ export default function Voice() {
             <button onClick={listening ? stop : start} disabled={!Ctor} aria-pressed={listening}
               aria-label={listening ? "Stop listening" : "Start listening"}
               className={cx("grid h-16 w-16 place-items-center rounded-full border-2 transition disabled:cursor-not-allowed disabled:opacity-40",
-                listening ? "border-emerald-300 bg-emerald-400 text-ink-950 shadow-[0_0_30px_-4px_rgba(52,211,153,.9)]" : "border-emerald-400/60 text-emerald-300 hover:bg-emerald-400/10")}>
+                listening ? "border-blue-300 bg-blue-400 text-ink-950 shadow-[0_0_30px_-4px_rgba(96,165,250,.9)]" : "border-blue-400/60 text-blue-300 hover:bg-blue-400/10")}>
               {listening ? <MicOff className="h-7 w-7" aria-hidden /> : <Mic className="h-7 w-7" aria-hidden />}
             </button>
           </div>
@@ -116,7 +116,7 @@ export default function Voice() {
             <li className="flex items-center justify-between gap-2"><span>Speech-to-text service</span><Badge>Not connected</Badge></li>
             <li className="flex items-center justify-between gap-2"><span>Text-to-speech service</span><Badge>Not connected</Badge></li>
           </ul>
-          <p className="mt-4 text-xs leading-relaxed text-mute">Dictation is handled by your browser; some browsers send audio to their own speech service. Abdallah OS itself records and uploads nothing. Server-side speech-to-text and text-to-speech would need a backend, which this demo doesn't have.</p>
+          <p className="mt-4 text-xs leading-relaxed text-mute">Dictation is handled by your browser; some browsers send audio to their own speech service. Picasso itself records and uploads nothing. Server-side speech-to-text and text-to-speech would need a backend, which this demo doesn't have.</p>
         </Card>
       </div>
     </>

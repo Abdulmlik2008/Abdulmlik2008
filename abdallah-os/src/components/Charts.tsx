@@ -8,9 +8,9 @@ export function Sparkline({ data, label }: { data: number[]; label: string }) {
   const area = `${line} L${pts[pts.length - 1][0]},${h} L${pts[0][0]},${h} Z`;
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="h-9 w-full" role="img" aria-label={label} preserveAspectRatio="none">
-      <path d={area} fill="rgba(52,211,153,.12)" />
-      <path d={line} fill="none" stroke="#34d399" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r="2.4" fill="#34d399" />
+      <path d={area} fill="rgba(96,165,250,.12)" />
+      <path d={line} fill="none" stroke="#60a5fa" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r="2.4" fill="#60a5fa" />
     </svg>
   );
 }
@@ -21,7 +21,7 @@ export function Meter({ value, label }: { value: number; label: string }) {
   return (
     <svg viewBox="0 0 100 10" className="h-2.5 w-full" role="img" aria-label={label} preserveAspectRatio="none">
       {Array.from({ length: bars }, (_, i) => (
-        <rect key={i} x={i * 5 + 0.5} y="0" width="3.6" height="10" rx="1" fill={i < on ? "#34d399" : "#1b2420"} />
+        <rect key={i} x={i * 5 + 0.5} y="0" width="3.6" height="10" rx="1" fill={i < on ? "#60a5fa" : "#1a2232"} />
       ))}
     </svg>
   );
